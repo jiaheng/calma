@@ -129,12 +129,18 @@ final class AppModel: ObservableObject {
         energy.setEnabled(UserDefaults.standard.object(forKey: AppearanceKeys.showSignificantEnergy) as? Bool ?? true)
     }
 
-    private var visibleSurfaces = 0
+    /// A Calma window that shows live status.
+    enum Surface {
+        case popover
+        case settings
+    }
 
-    /// Call from `onAppear`/`onDisappear` of the popover and settings window.
-    func surface(visible: Bool) {
-        visibleSurfaces = max(0, visibleSurfaces + (visible ? 1 : -1))
-        setFastPolling(visibleSurfaces > 0)
+    private var visibleSurfaces: Set<Surface> = []
+
+    /// Call when the popover or settings window comes on screen or leaves it.
+    func surface(_ surface: Surface, visible: Bool) {
+        if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        setFastPolling(!visibleSurfaces.isEmpty)
     }
 
     /// Poll every 5 s while a Calma window is visible, every 30 s otherwise.
@@ -161,28 +167,29 @@ final class AppModel: ObservableObject {
             do {
                 let response = try CalmaClient.send(.status, timeout: 3)
                 await MainActor.run {
-                    self.localBattery = local
                     if let status = response.status {
-                        self.status = status
-                        self.helperState = .running
+                        self.apply(local: local, status: status, helperState: .running)
                     } else {
-                        self.helperState = .error(response.error ?? "Unknown error")
+                        self.apply(local: local, status: self.status,
+                                   helperState: .error(response.error ?? "Unknown error"))
                     }
                 }
             } catch CalmaIPCError.daemonNotRunning {
-                await MainActor.run {
-                    self.localBattery = local
-                    self.status = nil
-                    self.helperState = .notInstalled
-                }
+                await MainActor.run { self.apply(local: local, status: nil, helperState: .notInstalled) }
             } catch {
                 await MainActor.run {
-                    self.localBattery = local
-                    self.status = nil
-                    self.helperState = .error(String(describing: error))
+                    self.apply(local: local, status: nil, helperState: .error(String(describing: error)))
                 }
             }
         }
+    }
+
+    /// Stores a poll result, publishing only what changed. Most polls change nothing, and an unconditional
+    /// assignment would make every view redraw each time, including those in closed windows.
+    private func apply(local: BatterySnapshot?, status: CalmaStatus?, helperState: HelperState) {
+        if localBattery != local { localBattery = local }
+        if self.status != status { self.status = status }
+        if self.helperState != helperState { self.helperState = helperState }
     }
 
     func appWillQuit() {

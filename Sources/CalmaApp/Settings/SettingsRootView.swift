@@ -78,8 +78,7 @@ struct SettingsRootView: View {
                 .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 820, idealWidth: 900, minHeight: 600, idealHeight: 640)
-        .onAppear { model.surface(visible: true) }
-        .onDisappear { model.surface(visible: false) }
+        .onWindowVisibilityChange { model.surface(.settings, visible: $0) }
     }
 
     private var visiblePanes: [SettingsPane] {

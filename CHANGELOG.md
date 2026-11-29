@@ -11,6 +11,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - **Using Significant Energy** now ranks apps by Energy Impact, computed with the same energy model as Activity Monitor (processor time weighted by priority, wakeups and disk reads, using the weights macOS ships for your Mac), instead of raw processor use. An app has to average Energy Impact 30 over five minutes, rather than 10% of a core over two, so short bursts and moderately busy apps no longer show up when macOS's own list is empty. A new **Energy sensitivity** setting in Settings › Appearance picks the bar: Low (60), Medium (30) or High (15). Rows show the Energy Impact figure instead of a CPU percentage.
 
+### Fixed
+
+- Calma no longer keeps refreshing every 5 seconds after its settings window or popover has closed. It now watches whether a window is really on screen, so it drops back to refreshing every 30 seconds, and it only redraws when the battery status has changed.
+- The Power Flow diagram stops animating when the settings window is closed or covered. It used to keep redrawing 30 times a second after the window was closed on the Dashboard, using around 11% of a processor core until Calma was quit.
+
 ## [0.2.0-rc.5] - 2026-11-30
 
 ### Added
