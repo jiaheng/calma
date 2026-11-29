@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- **Reinstall…** in Settings › Advanced › Helper replaces the helper with the copy bundled in the app, keeping your settings. When the installed helper is from a different Calma version, the button becomes **Update Helper…** and the version row flags the mismatch.
+
 ### Fixed
 
 - The Power Flow diagram no longer shows the battery as "charging" for a while after charging has stopped. The battery's averaged current lags behind, so Calma now treats the battery as idle once macOS reports it isn't charging and the instantaneous current is zero.

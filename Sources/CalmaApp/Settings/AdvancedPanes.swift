@@ -83,7 +83,14 @@ struct AdvancedPane: View {
                     }
                 }
                 if let version = model.status?.daemonVersion {
-                    LabeledContent("Helper version", value: version)
+                    LabeledContent("Helper version") {
+                        if model.helperOutdated {
+                            Label("\(version) · app is \(CalmaVersion.current)", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        } else {
+                            Text(version)
+                        }
+                    }
                 }
                 LabeledContent("Control method", value: BackendDescription.text(model.capabilities.backend, helperRunning: model.helperState == .running))
                 if !model.capabilities.modelIdentifier.isEmpty {
@@ -94,6 +101,13 @@ struct AdvancedPane: View {
                         .font(.caption).foregroundStyle(.secondary).wrapsLines()
                     Spacer()
                     if model.helperState == .running {
+                        if model.helperOutdated {
+                            Button("Update Helper…") { model.reinstallHelper() }
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("Reinstall…") { model.reinstallHelper() }
+                                .help("Replace the helper with the copy bundled in this app. Your settings are kept.")
+                        }
                         Button("Uninstall…") { confirmUninstall = true }
                     } else {
                         Button("Install Helper…") { model.installHelper() }

@@ -1,6 +1,7 @@
 /* Calma — Hindi (हिन्दी). Partial — untranslated keys fall back to English. Help complete it! strings. Generated from the SwiftUI sources; see docs/TRANSLATING.md. */
 
 /* " ago" = ""; */
+/* "%@ · app is %@" = ""; */
 /* "%@ · macOS %@" = ""; */
 /* "%lld of %lld mAh" = ""; */
 /* "%lld percent" = ""; */
@@ -93,7 +94,9 @@
 /* "Helper" = ""; */
 /* "Helper installed." = ""; */
 /* "Helper not installed" = ""; */
+/* "Helper reinstalled." = ""; */
 /* "Helper removed. Charging is back to normal." = ""; */
+/* "Helper updated to %@." = ""; */
 /* "Helper version" = ""; */
 /* "Helper, command-line tool, recovery and updates." = ""; */
 "High Power Mode" = "हाई पावर मोड";
@@ -175,6 +178,7 @@
 /* "Reduces energy use — longer battery life, a little less performance." = ""; */
 "Reinstall…" = "फिर से इंस्टॉल करें…";
 /* "Repeat" = ""; */
+/* "Replace the helper with the copy bundled in this app. Your settings are kept." = ""; */
 /* "Report an issue" = ""; */
 /* "Reset" = ""; */
 /* "Reset charging to normal?" = ""; */
@@ -231,6 +235,7 @@
 /* "Unknown Calma link: %@" = ""; */
 /* "Unknown error" = ""; */
 /* "Unplugged" = ""; */
+/* "Update Helper…" = ""; */
 /* "Updates" = ""; */
 /* "Use the MagSafe connector light as a status signal." = ""; */
 /* "Use the battery controller's raw reading instead of the rounded value macOS shows. Every feature follows it." = ""; */
