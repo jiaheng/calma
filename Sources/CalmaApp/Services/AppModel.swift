@@ -162,23 +162,30 @@ final class AppModel: ObservableObject {
     func refresh() {
         guard !isPreview else { return }
         let reader = self.reader
+        // The helper's status already carries the battery reading, so reading it again here only repeats the
+        // work. The local reading is needed without a helper, and for the time estimates an older helper omits.
+        let helperCoversBattery = helperState == .running && !helperOutdated
         Task.detached(priority: .utility) {
-            let local = reader?.read()
+            let local = helperCoversBattery ? nil : reader?.read()
             do {
                 let response = try CalmaClient.send(.status, timeout: 3)
-                await MainActor.run {
-                    if let status = response.status {
-                        self.apply(local: local, status: status, helperState: .running)
-                    } else {
-                        self.apply(local: local, status: self.status,
+                if let status = response.status {
+                    await MainActor.run { self.apply(local: local, status: status, helperState: .running) }
+                } else {
+                    let fallback = local ?? reader?.read()
+                    await MainActor.run {
+                        self.apply(local: fallback, status: self.status,
                                    helperState: .error(response.error ?? "Unknown error"))
                     }
                 }
             } catch CalmaIPCError.daemonNotRunning {
-                await MainActor.run { self.apply(local: local, status: nil, helperState: .notInstalled) }
+                // The helper has gone, so the reading skipped above is needed after all.
+                let fallback = local ?? reader?.read()
+                await MainActor.run { self.apply(local: fallback, status: nil, helperState: .notInstalled) }
             } catch {
+                let fallback = local ?? reader?.read()
                 await MainActor.run {
-                    self.apply(local: local, status: nil, helperState: .error(String(describing: error)))
+                    self.apply(local: fallback, status: nil, helperState: .error(String(describing: error)))
                 }
             }
         }
