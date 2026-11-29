@@ -48,7 +48,8 @@ struct WindowVisibilityReporter: NSViewRepresentable {
         private func report(_ visible: Bool) {
             guard visible != lastReported else { return }
             lastReported = visible
-            onChange?(visible)
+            // Deferred: this can run while SwiftUI is updating views, when changing state isn't allowed.
+            DispatchQueue.main.async { [weak self] in self?.onChange?(visible) }
         }
     }
 }
