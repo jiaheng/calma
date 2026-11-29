@@ -257,3 +257,11 @@
 "Draining while plugged in isn't supported on this Mac" = "Draining while plugged in isn't supported on this Mac";
 "Run from battery while plugged in" = "Run from battery while plugged in";
 "This Mac's firmware has no switch for turning the power adapter off, so Calma can't drain while plugged in. Unplug to drain; the charge limit still works." = "This Mac's firmware has no switch for turning the power adapter off, so Calma can't drain while plugged in. Unplug to drain; the charge limit still works.";
+
+/* Popover: time estimate under the summary */
+"%@ remaining" = "%@ remaining";
+"Full in %@" = "Full in %@";
+"%lld%% in %@" = "%lld%% in %@";
+"Estimating time…" = "Estimating time…";
+"Show time remaining" = "Show time remaining";
+"In the popover, show how long until the battery is empty, or until it reaches your limit while charging." = "In the popover, show how long until the battery is empty, or until it reaches your limit while charging.";

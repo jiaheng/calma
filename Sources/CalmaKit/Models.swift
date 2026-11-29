@@ -29,13 +29,19 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
     public var systemPowerIn: Double?
     /// Measured total system load, in watts.
     public var systemLoad: Double?
+    /// macOS's own estimate of minutes until the battery is empty. Only published while on battery,
+    /// and `nil` while macOS is still calculating it.
+    public var timeToEmpty: Int?
+    /// macOS's own estimate of minutes until the battery is full (100%), while charging.
+    public var timeToFull: Int?
 
     public init(percentage: Int, hardwarePercentage: Int? = nil, firmwarePercentage: Int? = nil,
                 isPluggedIn: Bool, isCharging: Bool,
                 temperature: Double? = nil, cycleCount: Int? = nil, designCapacity: Int? = nil,
                 fullChargeCapacity: Int? = nil, voltage: Int? = nil, amperage: Int? = nil,
                 instantAmperage: Int? = nil,
-                adapterWatts: Int? = nil, systemPowerIn: Double? = nil, systemLoad: Double? = nil) {
+                adapterWatts: Int? = nil, systemPowerIn: Double? = nil, systemLoad: Double? = nil,
+                timeToEmpty: Int? = nil, timeToFull: Int? = nil) {
         self.percentage = percentage
         self.hardwarePercentage = hardwarePercentage
         self.firmwarePercentage = firmwarePercentage
@@ -51,6 +57,8 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
         self.adapterWatts = adapterWatts
         self.systemPowerIn = systemPowerIn
         self.systemLoad = systemLoad
+        self.timeToEmpty = timeToEmpty
+        self.timeToFull = timeToFull
     }
 
     /// Battery health as full-charge capacity relative to design capacity.
