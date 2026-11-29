@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.0-rc.5] - 2026-11-30
+
 ### Added
 
 - **Time remaining** in the menu bar popover and `calma status`: time until empty on battery (macOS's own estimate), and time until the battery reaches your charge limit while charging, or your drain target while draining. macOS's "time to full" always means 100%, so Calma works out the time to its own target from the battery's capacity and current. Turn it off in Settings › Appearance.
@@ -91,7 +93,8 @@ First public pre-release.
 - VoiceOver labels, keyboard navigation and reduced motion support.
 - Documentation, a landing page, CI, and release and Pages workflows.
 
-[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.4...HEAD
+[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.5...HEAD
+[0.2.0-rc.5]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.4...v0.2.0-rc.5
 [0.2.0-rc.4]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.3...v0.2.0-rc.4
 [0.2.0-rc.3]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.2...v0.2.0-rc.3
 [0.2.0-rc.2]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.1...v0.2.0-rc.2
