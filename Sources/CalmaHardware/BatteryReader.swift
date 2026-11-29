@@ -58,6 +58,10 @@ public final class BatteryReader {
         }
 
         let adapter = props["AdapterDetails"] as? [String: Any]
+        let adapterWatts = (adapter?["Watts"] as? NSNumber)?.intValue
+        // While `DisableInflow` is held, Intel Macs report `ExternalConnected = No` even though the charger
+        // is still attached. The adapter itself stays visible, so fall back to that.
+        let adapterAttached = bool("ExternalChargeCapable") == true && (adapterWatts ?? 0) > 0
         let telemetry = props["PowerTelemetryData"] as? [String: Any]
         let systemPowerIn = (telemetry?["SystemPowerIn"] as? NSNumber).map { $0.doubleValue / 1000 }
         let systemLoad = (telemetry?["SystemLoad"] as? NSNumber).map { $0.doubleValue / 1000 }
@@ -71,7 +75,7 @@ public final class BatteryReader {
         return BatterySnapshot(
             percentage: percentage,
             hardwarePercentage: hardware,
-            isPluggedIn: bool("ExternalConnected") ?? false,
+            isPluggedIn: (bool("ExternalConnected") ?? false) || adapterAttached,
             isCharging: bool("IsCharging") ?? false,
             temperature: temperature,
             cycleCount: int("CycleCount"),
@@ -79,7 +83,7 @@ public final class BatteryReader {
             fullChargeCapacity: int("AppleRawMaxCapacity") ?? int("FullChargeCapacity", batteryData) ?? int("NominalChargeCapacity"),
             voltage: int("Voltage"),
             amperage: amperage,
-            adapterWatts: (adapter?["Watts"] as? NSNumber)?.intValue,
+            adapterWatts: adapterWatts,
             systemPowerIn: systemPowerIn,
             systemLoad: systemLoad
         )

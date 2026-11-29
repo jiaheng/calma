@@ -15,26 +15,29 @@ public final class ChargeController {
 
     public let capabilities: Capabilities
     private let smc: SMCAccess
+    /// Fallback for Intel Macs with no adapter key in the SMC. `nil` on every other path.
+    private let adapterInflow: AdapterInflowControl?
     public var onWrite: ((WriteRecord) -> Void)?
 
     /// Intel Macs without CH0B/CH0C can only be limited through the BCLM ceiling.
     public let usesIntelCeilingOnly: Bool
 
-    public init(smc: SMCAccess, modelIdentifier: String = "", osVersion: String = "") {
+    /// - Parameter adapterInflow: a `DisableInflow` assertion to use when the SMC has no adapter key.
+    ///   Only consulted on the Intel backend; pass `nil` (the default) to rely on SMC keys alone.
+    public init(smc: SMCAccess, adapterInflow: AdapterInflowControl? = nil, modelIdentifier: String = "", osVersion: String = "",
+                isIntel: Bool = MachineInfo.isIntel) {
         self.smc = AllowlistedSMC(smc)
-        self.capabilities = Self.detect(smc: smc, modelIdentifier: modelIdentifier, osVersion: osVersion)
+        self.adapterInflow = adapterInflow
+        self.capabilities = Self.detect(smc: smc, hasAdapterInflow: adapterInflow != nil,
+                                        modelIdentifier: modelIdentifier, osVersion: osVersion, isIntel: isIntel)
         self.usesIntelCeilingOnly = capabilities.backend == .intel
             && !(smc.exists(SMCKey.chargeInhibitB) && smc.exists(SMCKey.chargeInhibitC))
     }
 
     // MARK: Detection
 
-    public static func detect(smc: SMCAccess, modelIdentifier: String, osVersion: String) -> Capabilities {
-        #if arch(x86_64)
-        let isIntel = true
-        #else
-        let isIntel = false
-        #endif
+    public static func detect(smc: SMCAccess, hasAdapterInflow: Bool = false, modelIdentifier: String, osVersion: String,
+                              isIntel: Bool = MachineInfo.isIntel) -> Capabilities {
 
         let hasCHTE = smc.exists(SMCKey.chargeInhibitTE)
         let hasCH0B = smc.exists(SMCKey.chargeInhibitB)
@@ -48,7 +51,8 @@ public final class ChargeController {
         let canDrain: Bool
         if isIntel, hasBCLM || (hasCH0B && hasCH0C) {
             backend = .intel
-            canDrain = hasCH0I
+            // Many Intel Macs (e.g. MacBookPro13,2) have no adapter key; they drain through `DisableInflow`.
+            canDrain = hasCH0I || hasAdapterInflow
         } else if hasCHTE {
             backend = .appleSiliconModern
             canDrain = hasCHIE || hasCH0I
@@ -110,6 +114,10 @@ public final class ChargeController {
             try writeIfNeeded(SMCKey.adapterInhibitIE, enabled ? [0x00] : [0x08], reason: reason)
         } else if smc.exists(SMCKey.adapterInhibitI) {
             try writeIfNeeded(SMCKey.adapterInhibitI, enabled ? [0x00] : [0x01], reason: reason)
+        } else if capabilities.backend == .intel, let adapterInflow, adapterInflow.isDisabled == enabled {
+            try adapterInflow.setDisabled(!enabled)
+            onWrite?(WriteRecord(key: AdapterInflowAssertion.assertionType, old: enabled ? "held" : "released",
+                                 new: enabled ? "released" : "held", reason: reason))
         }
     }
 

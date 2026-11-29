@@ -36,6 +36,52 @@ public final class SleepAssertion {
     }
 }
 
+/// Anything that can stop the Mac drawing power from its adapter without an SMC key.
+/// The real implementation is a power-management assertion; tests use a fake.
+public protocol AdapterInflowControl: AnyObject {
+    var isDisabled: Bool { get }
+    /// `true` stops the Mac drawing from the adapter (it runs from the battery). Requires root.
+    func setDisabled(_ disabled: Bool) throws
+}
+
+/// Holds the `DisableInflow` power-management assertion (`kIOPMInflowDisableAssertion`).
+///
+/// This is how Intel Macs without a `CH0I` key run from the battery while plugged in. The assertion
+/// belongs to the process, so macOS drops it — and reconnects the adapter — if `calmad` ever exits.
+public final class AdapterInflowAssertion: AdapterInflowControl {
+    public static let assertionType = "DisableInflow"
+
+    private var assertionID: IOPMAssertionID = 0
+    private var held = false
+    private let name: String
+
+    public init(name: String) {
+        self.name = name
+    }
+
+    deinit { try? setDisabled(false) }
+
+    public var isDisabled: Bool { held }
+
+    public func setDisabled(_ disabled: Bool) throws {
+        if disabled == held { return }
+        if disabled {
+            var id: IOPMAssertionID = 0
+            let result = IOPMAssertionCreateWithName(Self.assertionType as CFString,
+                                                     IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                                     name as CFString, &id)
+            guard result == kIOReturnSuccess else { throw SMCError.writeFailed(Self.assertionType, result) }
+            assertionID = id
+            held = true
+        } else {
+            let result = IOPMAssertionRelease(assertionID)
+            guard result == kIOReturnSuccess else { throw SMCError.writeFailed(Self.assertionType, result) }
+            assertionID = 0
+            held = false
+        }
+    }
+}
+
 /// Receives system sleep/wake notifications. Must be created on a thread with a run loop (the main thread).
 public final class SystemPowerObserver {
     public enum Event { case willSleep, didWake }
@@ -87,6 +133,14 @@ private let kIOMessageSystemHasPoweredOn: UInt32 = 0xE000_0300
 
 /// Mac model and OS details for capability reports.
 public enum MachineInfo {
+    public static var isIntel: Bool {
+        #if arch(x86_64)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     public static var modelIdentifier: String {
         var size = 0
         sysctlbyname("hw.model", nil, &size, nil, 0)

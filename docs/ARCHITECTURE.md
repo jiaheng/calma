@@ -64,7 +64,7 @@ At startup `calmad` checks which keys exist and picks a backend (`ChargeBackend`
 |---|---|---|---|
 | `appleSiliconModern` | `CHTE` exists | `CHTE` = `01000000` | `CHIE` = `08` |
 | `appleSiliconLegacy` | `CH0B`/`CH0C` exist on Apple Silicon | `CH0B`+`CH0C` = `02` | `CH0I` = `01` |
-| `intel` | Intel CPU | `BCLM` = limit, plus `CH0B`/`CH0C` if present | `CH0I` = `01` if present |
+| `intel` | Intel CPU | `BCLM` = limit, plus `CH0B`/`CH0C` if present | `CH0I` = `01` if present, otherwise the `DisableInflow` assertion |
 | `unsupported` | none of the above (for example macOS 27) | none, monitoring only | none |
 
 The result is published as `Capabilities` (`canInhibitCharging`, `canDrain`, `hasMagSafeLED`, `nativeChargeLimit`). The UI hides or disables whatever the Mac can't do. Key details are in [SMC_KEYS.md](SMC_KEYS.md).

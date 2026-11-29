@@ -200,7 +200,7 @@ Build output is universal (arm64 + x86_64) and ad-hoc signed unless `DEVELOPER_I
 
 | Mac | Status |
 |---|---|
-| Intel MacBooks (2016+) | Supported through `BCLM`, with `CH0B`/`CH0C`/`CH0I` where present. **Needs hardware reports** |
+| Intel MacBooks (2016+) | Supported through `BCLM`, with `CH0B`/`CH0C`/`CH0I` where present. Draining falls back to the `DisableInflow` assertion. **Needs hardware reports** |
 | Apple Silicon, macOS 14 or earlier firmware | Supported through `CH0B`/`CH0C` + `CH0I`. **Needs hardware reports** |
 | Apple Silicon, macOS 15–26 firmware | Supported through `CHTE` + `CHIE`. **Needs hardware reports** |
 | Apple Silicon, macOS 27 | Monitoring mode only; see [macOS 27 status](#macos-27-status). Verified on Mac16,1 |
