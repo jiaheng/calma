@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.0-rc.1] - 2026-11-30
+
 ### Added
 
 - `Scripts/install.sh`: one-line Terminal install that verifies the release checksum and clears the quarantine flag, so Gatekeeper's "Apple could not verify" dialog never appears.
@@ -59,6 +61,7 @@ First public pre-release.
 - VoiceOver labels, keyboard navigation and reduced motion support.
 - Documentation, a landing page, CI, and release and Pages workflows.
 
-[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.1...HEAD
+[0.2.0-rc.1]: https://github.com/Milanpatel35/calma/compare/v0.1.1...v0.2.0-rc.1
 [0.1.1]: https://github.com/Milanpatel35/calma/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Milanpatel35/calma/releases/tag/v0.1.0
