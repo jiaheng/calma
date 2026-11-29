@@ -100,7 +100,9 @@ func printStatus(_ status: CalmaStatus) {
 func probe() {
     guard let smc = try? SMCConnection() else { fail("AppleSMC is unavailable") }
     let reader = BatteryReader(smc: smc)
-    let controller = ChargeController(smc: smc, modelIdentifier: MachineInfo.modelIdentifier, osVersion: MachineInfo.osVersion)
+    // Detection only: the probe never holds the assertion.
+    let inflow = MachineInfo.isIntel ? AdapterInflowAssertion(name: "calma probe") : nil
+    let controller = ChargeController(smc: smc, adapterInflow: inflow, modelIdentifier: MachineInfo.modelIdentifier, osVersion: MachineInfo.osVersion)
     let caps = controller.capabilities
     print("Model      \(caps.modelIdentifier)")
     print("macOS      \(caps.osVersion)")

@@ -75,6 +75,43 @@ final class ChargeControllerTests: XCTestCase {
         XCTAssertEqual(try fake.read("CH0I").bytes, [0x01])
     }
 
+    func testIntelWithoutAdapterKeyCannotDrainOnItsOwn() {
+        let controller = ChargeController(smc: FakeSMC.intelCeilingOnly(), isIntel: true)
+        XCTAssertEqual(controller.capabilities.backend, .intel)
+        XCTAssertTrue(controller.usesIntelCeilingOnly)
+        XCTAssertFalse(controller.capabilities.canDrain)
+    }
+
+    func testIntelDrainsThroughInflowAssertion() throws {
+        let fake = FakeSMC.intelCeilingOnly()
+        let inflow = FakeAdapterInflow()
+        let controller = ChargeController(smc: fake, adapterInflow: inflow, isIntel: true)
+        var records: [ChargeController.WriteRecord] = []
+        controller.onWrite = { records.append($0) }
+        XCTAssertTrue(controller.capabilities.canDrain)
+
+        try controller.setAdapterEnabled(true, reason: "idle")
+        XCTAssertTrue(inflow.changes.isEmpty, "Already enabled: nothing to do")
+
+        try controller.setAdapterEnabled(false, reason: "drain")
+        try controller.setAdapterEnabled(false, reason: "drain")
+        XCTAssertTrue(inflow.isDisabled)
+        XCTAssertEqual(inflow.changes, [true], "Unchanged state isn't re-applied")
+        XCTAssertEqual(records.map(\.key), ["DisableInflow"])
+        XCTAssertTrue(fake.writes.isEmpty, "No SMC key is written for the adapter")
+
+        XCTAssertTrue(controller.restoreDefaults(reason: "reset").isEmpty)
+        XCTAssertFalse(inflow.isDisabled)
+    }
+
+    func testInflowAssertionIsIgnoredOffIntel() throws {
+        let inflow = FakeAdapterInflow()
+        let controller = ChargeController(smc: FakeSMC.goldenGate(), adapterInflow: inflow, isIntel: false)
+        XCTAssertFalse(controller.capabilities.canDrain)
+        try controller.setAdapterEnabled(false, reason: "test")
+        XCTAssertTrue(inflow.changes.isEmpty)
+    }
+
     func testUnsupportedBackendNeverWrites() throws {
         let fake = FakeSMC.goldenGate()
         let controller = ChargeController(smc: fake)
@@ -134,6 +171,20 @@ final class BatteryReaderTests: XCTestCase {
         XCTAssertEqual(snapshot.adapterWatts, 80)
         XCTAssertEqual(snapshot.systemPowerIn!, 5.684, accuracy: 0.001)
         XCTAssertEqual(snapshot.temperature, 30.6)
+    }
+
+    /// Observed on a MacBookPro13,2 while `DisableInflow` is held: the charger is attached but not "connected".
+    func testStaysPluggedInWhileInflowIsDisabled() {
+        var props: [String: Any] = [
+            "CurrentCapacity": NSNumber(value: 2450), "MaxCapacity": NSNumber(value: 3950),
+            "ExternalConnected": false, "ExternalChargeCapable": true, "IsCharging": false,
+            "AdapterDetails": ["Watts": NSNumber(value: 100), "AdapterVoltage": NSNumber(value: 20000)],
+        ]
+        XCTAssertTrue(BatteryReader.snapshot(from: props, temperature: 30)!.isPluggedIn)
+
+        props["ExternalChargeCapable"] = false
+        props["AdapterDetails"] = ["FamilyCode": NSNumber(value: 0)]
+        XCTAssertFalse(BatteryReader.snapshot(from: props, temperature: 30)!.isPluggedIn, "Really unplugged")
     }
 
     func testOlderRegistryLayout() {

@@ -20,6 +20,14 @@ These are the only keys `calmad` will ever write.
 
 Multi-byte values are listed in the byte order they're written.
 
+## Adapter control without an SMC key
+
+Many Intel Macs have no `CH0I`. On those, `calmad` holds the `DisableInflow` power-management assertion (`kIOPMInflowDisableAssertion`, created with `IOPMAssertionCreateWithName` as root) to run from the battery while plugged in. It is not an SMC write, so it isn't in the allowlist.
+
+- macOS releases the assertion, and reconnects the adapter, when the process holding it exits.
+- While it is held the battery reports `ExternalConnected = No`, with `ExternalChargeCapable = Yes` and `AdapterDetails` still populated. Calma treats that combination as plugged in.
+- Used only on the `intel` backend, and only when `CH0I` is absent.
+
 ## Read-only keys
 
 | Key | Type | Meaning | Notes |
@@ -45,6 +53,7 @@ Reports from real machines. Please add yours with a [hardware report](https://gi
 | Model id | Mac | Chip | macOS | Keys present | Backend | Charge limit | Drain | MagSafe Light | Reporter |
 |---|---|---|---|---|---|---|---|---|---|
 | `Mac16,1` | MacBook Pro 14" (2024) | M4 | 27.0 | `CHIE`, `ACLC`, `TB0T`–`TB2T`, `BRSC`, `CHLT`, `bfG0`. **Absent:** `CH0B`, `CH0C`, `CHTE`, `CH0I` | `unsupported` | ❌ (monitoring) | ❌ | not tested | @Milanpatel35 |
+| `MacBookPro13,2` | MacBook Pro 13" (2016, Touch Bar) | Intel | 14.8.9 | `BCLM`, `CH0B`, `TB0T`–`TB2T`, `BRSC`. **Absent:** `CH0C`, `CH0I`, `CHIE`, `CHTE`, `ACLC` | `intel` (`BCLM` ceiling only) | ✅ | ✅ (`DisableInflow` assertion) | n/a | @jiaheng |
 
 ### Needs hardware reports
 

@@ -40,7 +40,9 @@ final class Daemon {
         self.simulatedBattery = simulatedBattery
         self.batteryReader = BatteryReader(smc: smc)
         if let smc {
-            controller = ChargeController(smc: smc, modelIdentifier: MachineInfo.modelIdentifier, osVersion: MachineInfo.osVersion)
+            // Never touch the real adapter in `--simulate`.
+            let inflow = MachineInfo.isIntel && smc is SMCConnection ? AdapterInflowAssertion(name: "Calma: draining") : nil
+            controller = ChargeController(smc: smc, adapterInflow: inflow, modelIdentifier: MachineInfo.modelIdentifier, osVersion: MachineInfo.osVersion)
         } else {
             controller = nil
         }
