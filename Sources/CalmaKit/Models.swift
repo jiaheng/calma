@@ -206,5 +206,5 @@ public struct CalmaStatus: Codable, Equatable, Sendable {
 }
 
 public enum CalmaVersion {
-    public static let current = "0.2.0-rc.4"
+    public static let current = "0.2.0-rc.5"
 }
