@@ -82,6 +82,7 @@ func printStatus(_ status: CalmaStatus) {
     print("Battery        \(b.percentage)%" + (b.hardwarePercentage.map { "  (true \($0)%)" } ?? ""))
     print("State          \(status.summary)")
     print("Power          \(b.isPluggedIn ? "adapter" + (b.adapterWatts.map { " \($0) W" } ?? "") : "battery")")
+    if let estimate = timeEstimate(status) { print("Time           \(estimate)") }
     if let temperature = b.temperature { print(String(format: "Temperature    %.1f °C", temperature)) }
     if let health = b.health { print("Health         \(health)%" + (b.cycleCount.map { " · \($0) cycles" } ?? "")) }
     print("Charge limit   \(s.chargeLimit)%" + (s.driftRangeEnabled ? "  (drift range \(s.driftRange)%)" : ""))
@@ -95,6 +96,25 @@ func printStatus(_ status: CalmaStatus) {
         }
     }
     if let user = status.lastChangedBy { print("Last change by \(user)") }
+}
+
+/// "3h 42m remaining", "80% in 35m", or nil when the battery isn't heading anywhere.
+func timeEstimate(_ status: CalmaStatus) -> String? {
+    let limit = status.capabilities.backend == .unsupported
+        ? (status.capabilities.nativeChargeLimit ?? 100) : status.settings.chargeLimit
+    let level = status.battery.effectivePercentage(useHardware: status.settings.useHardwarePercentage)
+    guard let estimate = TimeEstimate.make(state: status.state, level: level, limit: limit,
+                                           mode: status.runtime.mode, battery: status.battery) else { return nil }
+    func duration(_ minutes: Int) -> String {
+        minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
+    }
+    switch estimate {
+    case .untilEmpty(let minutes): return "\(duration(minutes)) remaining"
+    case .untilCharged(let target, let minutes) where target >= 100: return "full in \(duration(minutes))"
+    case .untilCharged(let target, let minutes), .untilDrained(let target, let minutes):
+        return "\(target)% in \(duration(minutes))"
+    case .calculating: return "estimating…"
+    }
 }
 
 func probe() {

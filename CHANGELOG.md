@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- **Time remaining** in the menu bar popover and `calma status`: time until empty on battery (macOS's own estimate), and time until the battery reaches your charge limit while charging, or your drain target while draining. macOS's "time to full" always means 100%, so Calma works out the time to its own target from the battery's capacity and current. Turn it off in Settings › Appearance.
+
 ## [0.2.0-rc.4] - 2026-11-30
 
 ### Added

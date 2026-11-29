@@ -254,3 +254,9 @@
 "macOS shows %lld%%" = "macOS %lld%% दिखाता है";
 /* "macOS's built-in charge limit is set to %lld%%." = ""; */
 /* "started " = ""; */
+/* "%@ remaining" = ""; */
+/* "Full in %@" = ""; */
+/* "%lld%% in %@" = ""; */
+/* "Estimating time…" = ""; */
+/* "Show time remaining" = ""; */
+/* "In the popover, show how long until the battery is empty, or until it reaches your limit while charging." = ""; */
