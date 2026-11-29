@@ -114,19 +114,25 @@ struct PowerFlowView: View {
                            style: StrokeStyle(lineWidth: min(2.5, t / 3), lineCap: .round, dash: [2, 9], dashPhase: phase))
         }
 
-        band(from: adapterY, to: systemTop + toSystemFromAdapter / 2, thickness: toSystemFromAdapter, color: .green)
+        // Adapter outputs are stacked too: the system band on top, the battery loop directly below it.
+        func drawn(_ thickness: CGFloat) -> CGFloat { thickness > 0.3 ? max(thickness, 2) : 0 }
+        let toBattery = CGFloat(flow.adapterToBattery) * scale
+        let adapterTop = adapterY - (drawn(toSystemFromAdapter) + drawn(toBattery)) / 2
+        let loopStartY = adapterTop + drawn(toSystemFromAdapter) + drawn(toBattery) / 2
+
+        band(from: adapterTop + drawn(toSystemFromAdapter) / 2, to: systemTop + toSystemFromAdapter / 2,
+             thickness: toSystemFromAdapter, color: .green)
         band(from: batteryY, to: systemTop + toSystemFromAdapter + toSystemFromBattery / 2,
              thickness: toSystemFromBattery, color: .orange)
 
         // Adapter → battery loops out from the adapter's right edge and back into the battery.
-        let toBattery = CGFloat(flow.adapterToBattery) * scale
         if toBattery > 0.3 {
             let t = max(toBattery, 2)
             let reach = min(size.width * 0.28, 90)
             var path = Path()
-            path.move(to: CGPoint(x: 0, y: adapterY + nodeHeight * 0.28))
+            path.move(to: CGPoint(x: 0, y: loopStartY))
             path.addCurve(to: CGPoint(x: 0, y: batteryY - nodeHeight * 0.28),
-                          control1: CGPoint(x: reach, y: adapterY + nodeHeight * 0.28),
+                          control1: CGPoint(x: reach, y: loopStartY),
                           control2: CGPoint(x: reach, y: batteryY - nodeHeight * 0.28))
             context.stroke(path, with: .color(Color.teal.opacity(0.35)), style: StrokeStyle(lineWidth: t))
             context.stroke(path, with: .color(Color.teal.opacity(0.9)),

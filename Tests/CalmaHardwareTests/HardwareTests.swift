@@ -223,6 +223,34 @@ final class BatteryReaderTests: XCTestCase {
                        5.684, accuracy: 0.001, "Registry telemetry wins when present")
     }
 
+    /// Observed on a MacBookPro13,2 at its BCLM ceiling: `Amperage` still averaged 230 mA while macOS said
+    /// "not charging" and `InstantAmperage` was already 0.
+    func testIgnoresStaleAveragedCurrentOnceChargingHasStopped() {
+        var props: [String: Any] = [
+            "CurrentCapacity": NSNumber(value: 1314), "MaxCapacity": NSNumber(value: 2432),
+            "ExternalConnected": true, "IsCharging": false,
+            "Voltage": NSNumber(value: 11823), "Amperage": NSNumber(value: 230), "InstantAmperage": NSNumber(value: 0),
+        ]
+        let stale = BatteryReader.snapshot(from: props, temperature: 30)!
+        XCTAssertEqual(stale.amperage, 230)
+        XCTAssertEqual(stale.instantAmperage, 0)
+        XCTAssertEqual(stale.batteryWatts, 0)
+
+        props["IsCharging"] = true
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30)!.batteryWatts!, 2.719, accuracy: 0.001,
+                       "A battery macOS says is charging keeps its measured power")
+
+        props["IsCharging"] = false
+        props["InstantAmperage"] = nil
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30)!.batteryWatts!, 2.719, accuracy: 0.001,
+                       "Without an instantaneous reading the averaged current is all there is")
+
+        props["Amperage"] = NSNumber(value: UInt64(bitPattern: -900))
+        props["InstantAmperage"] = NSNumber(value: 0)
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30)!.batteryWatts!, -10.641, accuracy: 0.001,
+                       "Discharge is never suppressed")
+    }
+
     func testOlderRegistryLayout() {
         let props: [String: Any] = [
             "CurrentCapacity": NSNumber(value: 4000), "MaxCapacity": NSNumber(value: 5000),

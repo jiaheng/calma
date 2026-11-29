@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- The Power Flow diagram no longer shows the battery as "charging" for a while after charging has stopped. The battery's averaged current lags behind, so Calma now treats the battery as idle once macOS reports it isn't charging and the instantaneous current is zero.
+- The adapter-to-battery loop in the Power Flow diagram now leaves the adapter below the band to the system instead of being drawn on top of it.
+
 ## [0.2.0-rc.3] - 2026-11-30
 
 ### Fixed

@@ -95,10 +95,10 @@ public final class BatteryReader {
         let systemLoad = (telemetry?["SystemLoad"] as? NSNumber).map { $0.doubleValue / 1000 }
 
         // Amperage is published as an unsigned 64-bit value in some releases; reinterpret as signed.
-        var amperage: Int?
-        if let number = props["Amperage"] as? NSNumber {
-            amperage = Int(truncatingIfNeeded: Int64(bitPattern: number.uint64Value))
+        func signedCurrent(_ key: String) -> Int? {
+            (props[key] as? NSNumber).map { Int(truncatingIfNeeded: Int64(bitPattern: $0.uint64Value)) }
         }
+        let amperage = signedCurrent("Amperage")
 
         return BatterySnapshot(
             percentage: percentage,
@@ -112,6 +112,7 @@ public final class BatteryReader {
             fullChargeCapacity: int("AppleRawMaxCapacity") ?? int("FullChargeCapacity", batteryData) ?? int("NominalChargeCapacity"),
             voltage: int("Voltage"),
             amperage: amperage,
+            instantAmperage: signedCurrent("InstantAmperage"),
             adapterWatts: adapterWatts,
             systemPowerIn: systemPowerIn,
             systemLoad: systemLoad
