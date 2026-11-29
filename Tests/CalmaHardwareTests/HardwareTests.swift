@@ -278,13 +278,20 @@ final class BatteryReaderTests: XCTestCase {
         XCTAssertNil(calculating.timeToEmpty, "-1 means macOS is still calculating")
     }
 
-    func testCPUSamplerFirstCallIsBaseline() {
-        let sampler = AppCPUSampler()
+    func testEnergySamplerFirstCallIsBaseline() {
+        let sampler = AppEnergySampler()
         XCTAssertNil(sampler.sample(), "The first sample only records a baseline")
         let interval = sampler.sample()
         XCTAssertNotNil(interval)
-        XCTAssertTrue(interval!.cpuSecondsByApp.values.allSatisfy { $0 >= 0 })
-        XCTAssertTrue(interval!.cpuSecondsByApp.keys.allSatisfy { $0.hasSuffix(".app") })
+        XCTAssertTrue(interval!.energyByApp.values.allSatisfy { $0 >= 0 })
+        XCTAssertTrue(interval!.energyByApp.keys.allSatisfy { $0.hasSuffix(".app") })
+    }
+
+    func testEnergyModelLoadsFromSystem() {
+        // Every Mac ships /usr/share/pmenergy; the weights should be in a sensible range either way.
+        let model = AppEnergySampler.loadEnergyModel()
+        XCTAssertGreaterThan(model.cpuTime, 0)
+        XCTAssertGreaterThan(model.qosDefault, model.qosBackground)
     }
 
     func testLiveReadDoesNotCrash() {

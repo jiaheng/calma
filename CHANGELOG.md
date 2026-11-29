@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- **Using Significant Energy** now ranks apps by Energy Impact, computed with the same energy model as Activity Monitor (processor time weighted by priority, wakeups and disk reads, using the weights macOS ships for your Mac), instead of raw processor use. An app has to average Energy Impact 30 over five minutes, rather than 10% of a core over two, so short bursts and moderately busy apps no longer show up when macOS's own list is empty. A new **Energy sensitivity** setting in Settings › Appearance picks the bar: Low (60), Medium (30) or High (15). Rows show the Energy Impact figure instead of a CPU percentage.
+
 ## [0.2.0-rc.5] - 2026-11-30
 
 ### Added

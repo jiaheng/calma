@@ -34,6 +34,7 @@ enum AppearanceKeys {
     static let showPercentage = "showPercentageInMenuBar"
     static let showTimeRemaining = "showTimeRemaining"
     static let showSignificantEnergy = "showAppsUsingSignificantEnergy"
+    static let significantEnergySensitivity = "significantEnergySensitivity"
 }
 
 @MainActor
