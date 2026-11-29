@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- The battery percentage now matches the one macOS shows in the menu bar. On Intel, Calma computed its own value from the registry, which could read a point or two lower (for example 54% while macOS showed 56%).
+- Calma no longer says "Charging" when the battery isn't taking charge, for example when an Intel Mac's BCLM ceiling has already stopped it. It shows "Holding at N%" instead.
+- Auto Drain on Intel judges "over the limit" by the battery's own state of charge, which is what the BCLM ceiling enforces, so it no longer drains straight after the hardware stops charging.
+
 ## [0.2.0-rc.1] - 2026-11-30
 
 ### Added

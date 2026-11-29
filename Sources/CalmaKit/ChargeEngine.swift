@@ -96,14 +96,14 @@ public enum ChargeEngine {
             if level <= target {
                 setMode(.normal, runtime: &runtime, now: now)
                 events.append("Reached \(target)% — draining stopped")
-                (allowCharge, adapterOn) = normalRules(level: level, plugged: plugged, settings: settings, caps: caps, runtime: &runtime)
+                (allowCharge, adapterOn) = normalRules(level: level, battery: battery, plugged: plugged, settings: settings, caps: caps, runtime: &runtime)
             } else {
                 allowCharge = false
                 adapterOn = false
             }
 
         case .normal:
-            (allowCharge, adapterOn) = normalRules(level: level, plugged: plugged, settings: settings, caps: caps, runtime: &runtime)
+            (allowCharge, adapterOn) = normalRules(level: level, battery: battery, plugged: plugged, settings: settings, caps: caps, runtime: &runtime)
         }
 
         // MARK: Heat Guard (suspended during recalibration)
@@ -155,16 +155,27 @@ public enum ChargeEngine {
 
     // MARK: - Rules
 
-    private static func normalRules(level: Int, plugged: Bool, settings: CalmaSettings, caps: Capabilities,
+    /// The level Auto Drain compares with the limit.
+    ///
+    /// Intel's BCLM ceiling stops charging when the gas gauge's own state of charge reaches the limit, and
+    /// macOS can show a point or two more than that. Judging "over the limit" by the macOS figure would drain
+    /// the battery straight after the hardware stopped charging it, then charge it back, over and over.
+    static func autoDrainLevel(level: Int, battery: BatterySnapshot, caps: Capabilities) -> Int {
+        guard caps.backend == .intel, let firmware = battery.firmwarePercentage else { return level }
+        return min(level, firmware)
+    }
+
+    private static func normalRules(level: Int, battery: BatterySnapshot, plugged: Bool, settings: CalmaSettings, caps: Capabilities,
                                     runtime: inout RuntimeState) -> (charge: Bool, adapter: Bool) {
         let limit = settings.chargeLimit
+        let drainLevel = autoDrainLevel(level: level, battery: battery, caps: caps)
 
         if settings.chargingPaused {
             return (false, true)
         }
 
         // Auto Drain: bring an over-limit battery down while plugged in.
-        if settings.autoDrain, plugged, caps.canDrain, level > limit {
+        if settings.autoDrain, plugged, caps.canDrain, drainLevel > limit {
             runtime.chargingLatch = false
             return (false, false)
         }
@@ -273,6 +284,15 @@ public enum ChargeEngine {
     }
 
     // MARK: - Presentation
+
+    /// The state to show the user. The engine's `.charging` means charging is *allowed*; if the battery
+    /// reports it isn't actually taking charge (for example Intel's BCLM ceiling already stopped it, or
+    /// macOS is holding it), say it's holding instead of claiming it's charging.
+    public static func reportedState(_ decided: ChargeState, battery: BatterySnapshot) -> ChargeState {
+        guard battery.isPluggedIn else { return .onBattery }
+        if decided == .charging, !battery.isCharging { return .paused }
+        return decided
+    }
 
     public static func summary(state: ChargeState, level: Int, settings: CalmaSettings, runtime: RuntimeState,
                                battery: BatterySnapshot, caps: Capabilities) -> String {

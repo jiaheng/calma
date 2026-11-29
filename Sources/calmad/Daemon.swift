@@ -389,8 +389,7 @@ final class Daemon {
     func status() -> CalmaStatus {
         let battery = lastBattery ?? readBattery() ?? BatterySnapshot(percentage: 0, isPluggedIn: false, isCharging: false)
         let level = battery.effectivePercentage(useHardware: settings.useHardwarePercentage)
-        var state = lastDecision.state
-        if !battery.isPluggedIn { state = .onBattery }
+        let state = ChargeEngine.reportedState(lastDecision.state, battery: battery)
         var summary = ChargeEngine.summary(state: state, level: level, settings: settings, runtime: persisted.runtime,
                                            battery: battery, caps: capabilities)
         if suspended {

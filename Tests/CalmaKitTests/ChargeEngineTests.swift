@@ -257,4 +257,50 @@ final class ChargeEngineTests: XCTestCase {
                                         battery: battery(80), caps: modern)
         XCTAssertEqual(text, "Holding at 80% · Adapter 96 W")
     }
+
+    // MARK: Reported state
+
+    func testReportsHoldingWhenAllowedButNotActuallyCharging() {
+        var settings = CalmaSettings()
+        settings.chargeLimit = 55
+        var runtime = RuntimeState()
+        let intel = Capabilities(backend: .intel, canInhibitCharging: true, canDrain: true, hasMagSafeLED: false)
+        // The BCLM ceiling stopped at the gas gauge's 55%; the registry ratio still reads 54%.
+        let snapshot = BatterySnapshot(percentage: 54, firmwarePercentage: 55, isPluggedIn: true, isCharging: false,
+                                       temperature: 30, adapterWatts: 100)
+        let decision = evaluate(settings, snapshot, &runtime, caps: intel)
+        XCTAssertEqual(decision.state, .charging, "The engine still allows charging below the limit")
+        XCTAssertEqual(ChargeEngine.reportedState(decision.state, battery: snapshot), .paused)
+
+        var charging = snapshot
+        charging.isCharging = true
+        XCTAssertEqual(ChargeEngine.reportedState(.charging, battery: charging), .charging)
+        var unplugged = snapshot
+        unplugged.isPluggedIn = false
+        XCTAssertEqual(ChargeEngine.reportedState(.charging, battery: unplugged), .onBattery)
+        XCTAssertEqual(ChargeEngine.reportedState(.draining, battery: snapshot), .draining)
+    }
+
+    // MARK: Auto Drain on Intel
+
+    func testIntelAutoDrainIgnoresTheMacOSRoundingAboveTheCeiling() {
+        var settings = CalmaSettings()
+        settings.chargeLimit = 55
+        settings.autoDrain = true
+        var runtime = RuntimeState()
+        let intel = Capabilities(backend: .intel, canInhibitCharging: true, canDrain: true, hasMagSafeLED: false)
+        // macOS shows 56%, but the gas gauge (what BCLM enforces) is at the 55% limit: don't drain.
+        let atCeiling = BatterySnapshot(percentage: 56, firmwarePercentage: 55, isPluggedIn: true, isCharging: false,
+                                        temperature: 30, adapterWatts: 100)
+        let held = evaluate(settings, atCeiling, &runtime, caps: intel)
+        XCTAssertTrue(held.adapterEnabled)
+        XCTAssertNotEqual(held.state, .draining)
+
+        // Genuinely over the limit by the gas gauge too: drain.
+        let over = BatterySnapshot(percentage: 62, firmwarePercentage: 60, isPluggedIn: true, isCharging: false,
+                                   temperature: 30, adapterWatts: 100)
+        let draining = evaluate(settings, over, &runtime, caps: intel)
+        XCTAssertFalse(draining.adapterEnabled)
+        XCTAssertEqual(draining.state, .draining)
+    }
 }
