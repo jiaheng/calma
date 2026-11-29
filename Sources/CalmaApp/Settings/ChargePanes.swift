@@ -79,6 +79,7 @@ struct ChargePane: View {
                         .disabled(!model.canDrain)
                 }
                 if model.isDrainUnsupported {
+                    // swiftlint:disable:next line_length
                     Label("This Mac's firmware has no switch for turning the power adapter off, so Calma can't drain while plugged in. Unplug to drain; the charge limit still works.",
                           systemImage: "info.circle")
                         .font(.caption).foregroundStyle(.secondary).wrapsLines()
