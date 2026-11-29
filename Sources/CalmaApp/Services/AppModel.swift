@@ -120,9 +120,12 @@ final class AppModel: ObservableObject {
         guard !isPreview, pollTimer == nil else { return }
         refresh()
         schedulePolling()
-        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+        let heartbeat = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sendQuietly(.appHeartbeat) }
         }
+        // Lets macOS fire the timer together with other wakeups. The helper waits 90 s before giving up.
+        heartbeat.tolerance = 2
+        heartbeatTimer = heartbeat
         powerObserver = PowerSourceObserver { [weak self] in
             Task { @MainActor in self?.refresh() }
         }
@@ -154,9 +157,13 @@ final class AppModel: ObservableObject {
     private func schedulePolling() {
         guard !isPreview else { return }
         pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: fastPolling ? 5 : 30, repeats: true) { [weak self] _ in
+        let interval: TimeInterval = fastPolling ? 5 : 30
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
+        // Lets macOS fire the timer together with other wakeups instead of waking the Mac just for Calma.
+        timer.tolerance = interval / 10
+        pollTimer = timer
     }
 
     func refresh() {
