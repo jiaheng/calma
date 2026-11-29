@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.0-rc.4] - 2026-11-30
+
 ### Added
 
 - **Reinstall…** in Settings › Advanced › Helper replaces the helper with the copy bundled in the app, keeping your settings. When the installed helper is from a different Calma version, the button becomes **Update Helper…** and the version row flags the mismatch.
@@ -84,7 +86,8 @@ First public pre-release.
 - VoiceOver labels, keyboard navigation and reduced motion support.
 - Documentation, a landing page, CI, and release and Pages workflows.
 
-[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.3...HEAD
+[Unreleased]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.4...HEAD
+[0.2.0-rc.4]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.3...v0.2.0-rc.4
 [0.2.0-rc.3]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.2...v0.2.0-rc.3
 [0.2.0-rc.2]: https://github.com/Milanpatel35/calma/compare/v0.2.0-rc.1...v0.2.0-rc.2
 [0.2.0-rc.1]: https://github.com/Milanpatel35/calma/compare/v0.1.1...v0.2.0-rc.1
