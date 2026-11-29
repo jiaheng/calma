@@ -1,0 +1,86 @@
+name: PR build
+
+# Builds the universal Calma.app for every pull request and uploads the DMG as a
+# workflow artifact, so changes can be tried without building locally.
+
+on:
+  pull_request:
+    branches: [main, dev]
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "screenshots/**"
+      - "launch/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: pr-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build app
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive build version
+        run: |
+          BASE="$(sed -n 's/.*static let current = "\(.*\)".*/\1/p' Sources/CalmaKit/Models.swift)"
+          SHORT_SHA="$(git rev-parse --short "${{ github.event.pull_request.head.sha || github.sha }}")"
+          if [[ -n "${{ github.event.pull_request.number }}" ]]; then
+            SUFFIX="pr${{ github.event.pull_request.number }}"
+          else
+            SUFFIX="${GITHUB_REF_NAME//\//-}"
+          fi
+          echo "VERSION=${BASE}-${SUFFIX}-${SHORT_SHA}" >> "$GITHUB_ENV"
+
+      - name: Build universal app and DMG
+        run: Scripts/build-app.sh
+
+      - name: Upload DMG
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Calma-${{ env.VERSION }}
+          path: |
+            dist/Calma-*.dmg
+            dist/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Comment download link on PR
+        # Fork PRs get a read-only token, so skip the comment there.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        with:
+          script: |
+            const marker = '<!-- calma-pr-build -->';
+            const body = [
+              marker,
+              `**PR build ready:** [Calma-${process.env.VERSION}](${process.env.ARTIFACT_URL})`,
+              '',
+              `Built from ${context.payload.pull_request.head.sha.slice(0, 7)}. Universal (arm64 + x86_64), ad-hoc signed.`,
+              'Unzip the download, open the DMG, then clear quarantine before launching:',
+              '`xattr -dr com.apple.quarantine /Applications/Calma.app`',
+              '',
+              '_The artifact expires after 14 days._',
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
