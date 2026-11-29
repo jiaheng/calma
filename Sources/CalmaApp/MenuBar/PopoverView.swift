@@ -36,8 +36,7 @@ struct PopoverView: View {
         .padding(14)
         .frame(width: 320)
         .background(opaqueBackground ? Color(nsColor: .windowBackgroundColor) : Color.clear)
-        .onAppear { model.surface(visible: true) }
-        .onDisappear { model.surface(visible: false) }
+        .onWindowVisibilityChange { model.surface(.popover, visible: $0) }
         .alert("Drain to \(model.settings.chargeLimit)%?", isPresented: $confirmDrain) {
             Button("Start Draining") { model.send(.startDrain(target: model.settings.chargeLimit)) }
             Button("Cancel", role: .cancel) {}
