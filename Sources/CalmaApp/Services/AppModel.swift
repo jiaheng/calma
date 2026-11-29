@@ -24,6 +24,8 @@ final class AppModel: ObservableObject {
     @Published var pendingLimit: Int?
 
     let isPreview: Bool
+    /// Apps using significant energy, for the popover.
+    let energy: EnergyMonitor
     private var pollTimer: Timer?
     private var heartbeatTimer: Timer?
     private var powerObserver: PowerSourceObserver?
@@ -33,12 +35,14 @@ final class AppModel: ObservableObject {
     init() {
         isPreview = false
         reader = BatteryReader()
+        energy = EnergyMonitor()
     }
 
     /// Fixed-data model for screenshots and previews. Never touches the daemon or hardware.
-    init(preview status: CalmaStatus) {
+    init(preview status: CalmaStatus, energy: [AppEnergy] = []) {
         isPreview = true
         reader = nil
+        self.energy = EnergyMonitor(preview: energy)
         self.status = status
         self.localBattery = status.battery
         self.helperState = .running
@@ -84,6 +88,23 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The level charging stops at: Calma's limit, macOS's own limit in monitoring mode, or 100% without the helper.
+    private var effectiveLimit: Int {
+        guard status != nil else { return 100 }
+        if isMonitoringOnly { return capabilities.nativeChargeLimit ?? 100 }
+        return settings.chargeLimit
+    }
+
+    /// Time until empty, or until the battery reaches the level it's charging or draining to.
+    var timeEstimate: TimeEstimate? {
+        guard var battery else { return nil }
+        // A helper from an older Calma doesn't send macOS's estimates; read them locally instead.
+        if battery.timeToEmpty == nil { battery.timeToEmpty = localBattery?.timeToEmpty }
+        if battery.timeToFull == nil { battery.timeToFull = localBattery?.timeToFull }
+        return TimeEstimate.make(state: chargeState, level: level ?? battery.percentage, limit: effectiveLimit,
+                                 mode: runtime.mode, battery: battery)
+    }
+
     var summary: String {
         if let status { return status.summary }
         guard let battery else { return String(localized: "No battery found") }
@@ -103,6 +124,7 @@ final class AppModel: ObservableObject {
         powerObserver = PowerSourceObserver { [weak self] in
             Task { @MainActor in self?.refresh() }
         }
+        energy.setEnabled(UserDefaults.standard.object(forKey: AppearanceKeys.showSignificantEnergy) as? Bool ?? true)
     }
 
     private var visibleSurfaces = 0

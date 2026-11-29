@@ -264,6 +264,29 @@ final class BatteryReaderTests: XCTestCase {
         XCTAssertFalse(snapshot.isPluggedIn)
     }
 
+    func testPowerSourceTimeEstimates() {
+        let onBattery = BatteryReader.powerSource(from: [
+            "Current Capacity": NSNumber(value: 64), "Max Capacity": NSNumber(value: 100),
+            "Time to Empty": NSNumber(value: 222), "Time to Full Charge": NSNumber(value: 0),
+        ])
+        XCTAssertEqual(onBattery, .init(percentage: 64, timeToEmpty: 222, timeToFull: nil))
+
+        let calculating = BatteryReader.powerSource(from: [
+            "Current Capacity": NSNumber(value: 64), "Max Capacity": NSNumber(value: 100),
+            "Time to Empty": NSNumber(value: -1),
+        ])
+        XCTAssertNil(calculating.timeToEmpty, "-1 means macOS is still calculating")
+    }
+
+    func testCPUSamplerFirstCallIsBaseline() {
+        let sampler = AppCPUSampler()
+        XCTAssertNil(sampler.sample(), "The first sample only records a baseline")
+        let interval = sampler.sample()
+        XCTAssertNotNil(interval)
+        XCTAssertTrue(interval!.cpuSecondsByApp.values.allSatisfy { $0 >= 0 })
+        XCTAssertTrue(interval!.cpuSecondsByApp.keys.allSatisfy { $0.hasSuffix(".app") })
+    }
+
     func testLiveReadDoesNotCrash() {
         // On CI (no battery) this returns nil; on a MacBook it returns a sane percentage.
         if let snapshot = BatteryReader().read() {
