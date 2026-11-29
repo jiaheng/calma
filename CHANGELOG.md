@@ -14,6 +14,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - Calma no longer keeps refreshing every 5 seconds after its settings window or popover has closed. It now watches whether a window is really on screen, so it drops back to refreshing every 30 seconds, and it only redraws when the battery status has changed.
+- The Power Flow diagram stops animating when the settings window is closed or covered. It used to keep redrawing 30 times a second after the window was closed on the Dashboard, using around 11% of a processor core until Calma was quit.
 
 ## [0.2.0-rc.5] - 2026-11-30
 

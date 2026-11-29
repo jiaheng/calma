@@ -46,6 +46,9 @@ struct PowerFlowView: View {
     let batteryLevel: Int?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the window showing the diagram is on screen. The animation is paused otherwise: SwiftUI keeps
+    /// a closed window's views alive, and the timeline would go on redrawing 30 times a second.
+    @State private var isOnScreen = false
 
     private let height: CGFloat = 190
     private let nodeWidth: CGFloat = 116
@@ -80,10 +83,11 @@ struct PowerFlowView: View {
         if reduceMotion {
             Canvas { context, size in draw(context: context, size: size, phase: 0) }
         } else {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !isOnScreen)) { timeline in
                 let phase = timeline.date.timeIntervalSinceReferenceDate * -24
                 Canvas { context, size in draw(context: context, size: size, phase: phase) }
             }
+            .onWindowVisibilityChange { isOnScreen = $0 }
         }
     }
 
