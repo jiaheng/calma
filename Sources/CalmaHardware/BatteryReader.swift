@@ -24,25 +24,46 @@ public final class BatteryReader {
         var unmanaged: Unmanaged<CFMutableDictionary>?
         guard IORegistryEntryCreateCFProperties(service, &unmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
               let props = unmanaged?.takeRetainedValue() as? [String: Any] else { return nil }
-        return Self.snapshot(from: props, temperature: readTemperature(), macOSPercentage: Self.readMacOSPercentage(),
-                             adapterInputPower: readAdapterInputPower())
+        let powerSource = Self.readPowerSource()
+        return Self.snapshot(from: props, temperature: readTemperature(), macOSPercentage: powerSource?.percentage,
+                             adapterInputPower: readAdapterInputPower(),
+                             timeToEmpty: powerSource?.timeToEmpty, timeToFull: powerSource?.timeToFull)
     }
 
-    /// The percentage macOS shows in the menu bar, from the power-source API.
+    /// What the power-source API reports for the internal battery: the values macOS itself shows.
+    struct PowerSourceReading: Equatable {
+        var percentage: Int?
+        var timeToEmpty: Int?
+        var timeToFull: Int?
+    }
+
+    /// Reads the internal battery from the power-source API.
     ///
-    /// On Intel the registry's `CurrentCapacity / MaxCapacity` can sit a point or two below it, so Calma
-    /// reads the same value macOS displays instead of recomputing it.
-    static func readMacOSPercentage() -> Int? {
+    /// On Intel the registry's `CurrentCapacity / MaxCapacity` can sit a point or two below the percentage
+    /// macOS displays, so Calma reads the same value macOS shows instead of recomputing it. The time
+    /// estimates are the ones macOS uses for "time remaining".
+    static func readPowerSource() -> PowerSourceReading? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for source in list {
             guard let description = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                  let current = (description[kIOPSCurrentCapacityKey] as? NSNumber)?.intValue,
-                  let max = (description[kIOPSMaxCapacityKey] as? NSNumber)?.intValue, max > 0 else { continue }
-            return max == 100 ? current : Int((Double(current) / Double(max) * 100).rounded())
+                  description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
+            return powerSource(from: description)
         }
         return nil
+    }
+
+    /// Parses one power-source description. Separated out so it can be tested with fixtures.
+    static func powerSource(from description: [String: Any]) -> PowerSourceReading {
+        func int(_ key: String) -> Int? { (description[key] as? NSNumber)?.intValue }
+        var percentage: Int?
+        if let current = int(kIOPSCurrentCapacityKey), let max = int(kIOPSMaxCapacityKey), max > 0 {
+            percentage = max == 100 ? current : Int((Double(current) / Double(max) * 100).rounded())
+        }
+        // -1 means macOS is still calculating; 0 is published when the estimate doesn't apply.
+        func minutes(_ key: String) -> Int? { int(key).flatMap { $0 > 0 ? $0 : nil } }
+        return PowerSourceReading(percentage: percentage, timeToEmpty: minutes(kIOPSTimeToEmptyKey),
+                                  timeToFull: minutes(kIOPSTimeToFullChargeKey))
     }
 
     /// Builds a snapshot from registry properties. Separated out so it can be tested with fixtures.
@@ -50,8 +71,10 @@ public final class BatteryReader {
     ///   - macOSPercentage: the value macOS displays, when known; preferred over the registry ratio.
     ///   - adapterInputPower: adapter input in watts measured by the SMC; used when the registry has no
     ///     `PowerTelemetryData` (Intel).
+    ///   - timeToEmpty, timeToFull: macOS's own estimates in minutes, from the power-source API.
     public static func snapshot(from props: [String: Any], temperature smcTemperature: Double?,
-                                macOSPercentage: Int? = nil, adapterInputPower: Double? = nil) -> BatterySnapshot? {
+                                macOSPercentage: Int? = nil, adapterInputPower: Double? = nil,
+                                timeToEmpty: Int? = nil, timeToFull: Int? = nil) -> BatterySnapshot? {
         let batteryData = props["BatteryData"] as? [String: Any] ?? [:]
         func int(_ key: String, _ dict: [String: Any]? = nil) -> Int? {
             let source = dict ?? props
@@ -115,7 +138,9 @@ public final class BatteryReader {
             instantAmperage: signedCurrent("InstantAmperage"),
             adapterWatts: adapterWatts,
             systemPowerIn: systemPowerIn,
-            systemLoad: systemLoad
+            systemLoad: systemLoad,
+            timeToEmpty: timeToEmpty,
+            timeToFull: timeToFull
         )
     }
 

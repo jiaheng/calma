@@ -88,6 +88,23 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The level charging stops at: Calma's limit, macOS's own limit in monitoring mode, or 100% without the helper.
+    private var effectiveLimit: Int {
+        guard status != nil else { return 100 }
+        if isMonitoringOnly { return capabilities.nativeChargeLimit ?? 100 }
+        return settings.chargeLimit
+    }
+
+    /// Time until empty, or until the battery reaches the level it's charging or draining to.
+    var timeEstimate: TimeEstimate? {
+        guard var battery else { return nil }
+        // A helper from an older Calma doesn't send macOS's estimates; read them locally instead.
+        if battery.timeToEmpty == nil { battery.timeToEmpty = localBattery?.timeToEmpty }
+        if battery.timeToFull == nil { battery.timeToFull = localBattery?.timeToFull }
+        return TimeEstimate.make(state: chargeState, level: level ?? battery.percentage, limit: effectiveLimit,
+                                 mode: runtime.mode, battery: battery)
+    }
+
     var summary: String {
         if let status { return status.summary }
         guard let battery else { return String(localized: "No battery found") }

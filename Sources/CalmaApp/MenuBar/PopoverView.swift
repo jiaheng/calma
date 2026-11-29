@@ -7,6 +7,7 @@ struct PopoverView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @State private var confirmDrain = false
+    @AppStorage(AppearanceKeys.showTimeRemaining) private var showTimeRemaining = true
     /// Snapshot rendering uses an opaque background because vibrancy doesn't render offscreen.
     var opaqueBackground = false
 
@@ -66,6 +67,12 @@ struct PopoverView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .wrapsLines()
+                if showTimeRemaining, let estimate = model.timeEstimate {
+                    Label(TimeEstimateText.describe(estimate), systemImage: "clock")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 6) {
