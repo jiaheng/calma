@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- **Reinstall…** in Settings › Advanced › Helper replaces the helper with the copy bundled in the app, keeping your settings. When the installed helper is from a different Calma version, the button becomes **Update Helper…** and the version row flags the mismatch.
+
 ## [0.2.0-rc.3] - 2026-11-30
 
 ### Fixed

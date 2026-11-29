@@ -230,6 +230,23 @@ final class AppModel: ObservableObject {
                       success: String(localized: "Helper installed."))
     }
 
+    /// True when the running helper was built from a different Calma version than this app,
+    /// e.g. after the app was updated but the helper wasn't.
+    var helperOutdated: Bool {
+        guard helperState == .running, let version = status?.daemonVersion else { return false }
+        return version != CalmaVersion.current
+    }
+
+    /// Replaces the installed helper with the copy bundled in this app. The install script
+    /// stops the old helper first (restoring stock charging) and keeps the saved settings.
+    func reinstallHelper() {
+        let wasOutdated = helperOutdated
+        runPrivileged(script: "'\(escaped(bundleResources))/install-daemon.sh' '\(escaped(bundleResources))'",
+                      success: wasOutdated
+                          ? String(localized: "Helper updated to \(CalmaVersion.current).")
+                          : String(localized: "Helper reinstalled."))
+    }
+
     func uninstallHelper() {
         runPrivileged(script: "'\(escaped(bundleResources))/uninstall-daemon.sh'",
                       success: String(localized: "Helper removed. Charging is back to normal."))
