@@ -156,6 +156,7 @@ struct PopoverView: View {
                            enabled: model.canDrain) {
                     if isDraining { model.send(.cancelMode) } else { confirmDrain = true }
                 }
+                .help(model.isDrainUnsupported ? Text("Draining while plugged in isn't supported on this Mac") : Text("Run from battery while plugged in"))
             }
             ActionTile(title: settings.chargingPaused ? "Resume" : "Pause", icon: settings.chargingPaused ? "play.fill" : "pause.fill",
                        active: settings.chargingPaused, enabled: model.canControl) {

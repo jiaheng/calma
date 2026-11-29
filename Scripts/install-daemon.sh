@@ -24,6 +24,12 @@ fi
 
 # Stop a previous version first. Its SIGTERM handler restores stock charging.
 launchctl bootout "system/${LABEL}" 2>/dev/null || true
+# bootout returns before launchd has finished unloading; bootstrapping too early fails with
+# "Bootstrap failed: 5: Input/output error".
+for _ in {1..40}; do
+    launchctl print "system/${LABEL}" >/dev/null 2>&1 || break
+    sleep 0.25
+done
 
 mkdir -p /Library/PrivilegedHelperTools "${LOG_DIR}" "/Library/Application Support/Calma"
 # Copy (never symlink) so the root-run binary can't be swapped from a user-writable location.

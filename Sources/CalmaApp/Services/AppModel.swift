@@ -65,6 +65,8 @@ final class AppModel: ObservableObject {
 
     var canControl: Bool { helperState == .running && capabilities.canInhibitCharging }
     var canDrain: Bool { helperState == .running && capabilities.canDrain && capabilities.canInhibitCharging }
+    /// Charge control works, but this Mac has no adapter-disable key, so it can't run from battery while plugged in.
+    var isDrainUnsupported: Bool { canControl && !capabilities.canDrain }
     /// The helper is running, but this firmware has no documented charge-control key (e.g. macOS 27).
     var isMonitoringOnly: Bool { helperState == .running && capabilities.backend == .unsupported }
 

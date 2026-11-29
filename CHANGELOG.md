@@ -11,6 +11,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - `Scripts/install.sh`: one-line Terminal install that verifies the release checksum and clears the quarantine flag, so Gatekeeper's "Apple could not verify" dialog never appears.
 - `.githooks/pre-push` and `Scripts/setup-hooks.sh`: refuse direct pushes to `main`, so work goes to `dev` first.
+- **Drain to…**, **Auto Drain** and **Recalibrate** on Intel Macs that have no `CH0I` key (for example MacBookPro13,2), using the `DisableInflow` power-management assertion instead of an SMC write.
+- A note in Charge settings explaining why draining is disabled on Macs that can't do it.
+
+### Fixed
+
+- A Mac is still treated as plugged in while its adapter is switched off for draining on Intel, where the battery reports `ExternalConnected = No`.
+- The update check orders pre-release versions correctly, so `0.2.0` is offered to anyone running `0.2.0-rc.1`.
+- `Scripts/install-daemon.sh` waits for the old helper to unload before loading the new one, avoiding "Bootstrap failed: 5: Input/output error".
 
 ## [0.1.1] - 2026-09-18
 

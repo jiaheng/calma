@@ -44,14 +44,23 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
+    /// SemVer-style comparison: `0.2.0` is newer than `0.2.0-rc.1`, which is newer than `0.1.1`.
     static func isNewer(_ candidate: String, than current: String) -> Bool {
-        let a = candidate.split(separator: ".").map { Int($0) ?? 0 }
-        let b = current.split(separator: ".").map { Int($0) ?? 0 }
-        for index in 0..<max(a.count, b.count) {
-            let x = index < a.count ? a[index] : 0
-            let y = index < b.count ? b[index] : 0
+        func split(_ version: String) -> (core: [Int], prerelease: String?) {
+            let parts = version.split(separator: "-", maxSplits: 1)
+            let core = (parts.first ?? "").split(separator: ".").map { Int($0) ?? 0 }
+            return (core, parts.count > 1 ? String(parts[1]) : nil)
+        }
+        let a = split(candidate), b = split(current)
+        for index in 0..<max(a.core.count, b.core.count) {
+            let x = index < a.core.count ? a.core[index] : 0
+            let y = index < b.core.count ? b.core[index] : 0
             if x != y { return x > y }
         }
-        return false
+        switch (a.prerelease, b.prerelease) {
+        case (nil, .some): return true
+        case let (.some(x), .some(y)): return x.compare(y, options: .numeric) == .orderedDescending
+        default: return false
+        }
     }
 }

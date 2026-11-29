@@ -1,5 +1,20 @@
 import Foundation
 
+/// In-memory stand-in for the `DisableInflow` assertion.
+public final class FakeAdapterInflow: AdapterInflowControl {
+    public private(set) var isDisabled = false
+    public private(set) var changes: [Bool] = []
+    public var fail = false
+
+    public init() {}
+
+    public func setDisabled(_ disabled: Bool) throws {
+        if fail { throw SMCError.writeFailed(AdapterInflowAssertion.assertionType, -1) }
+        isDisabled = disabled
+        changes.append(disabled)
+    }
+}
+
 /// In-memory SMC used by unit tests and by `calmad --simulate` for development on any Mac.
 public final class FakeSMC: SMCAccess {
     public private(set) var keys: [String: SMCValue]
@@ -41,6 +56,15 @@ public final class FakeSMC: SMCAccess {
             "CH0C": SMCValue(bytes: [0], type: "hex_"),
             "CH0I": SMCValue(bytes: [0], type: "hex_"),
             "TB0T": SMCValue(bytes: [0x9A, 0x99, 0xF9, 0x41], type: "flt "),
+        ])
+    }
+
+    /// Intel with only the `BCLM` ceiling, as observed on a MacBookPro13,2 (macOS 14): no `CH0C`, no `CH0I`.
+    public static func intelCeilingOnly() -> FakeSMC {
+        FakeSMC(keys: [
+            "BCLM": SMCValue(bytes: [0x64], type: "ui8 "),
+            "CH0B": SMCValue(bytes: [0], type: "hex_"),
+            "TB0T": SMCValue(bytes: [0x22, 0x4C], type: "sp78"),
         ])
     }
 
