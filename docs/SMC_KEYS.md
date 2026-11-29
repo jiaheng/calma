@@ -35,6 +35,7 @@ Many Intel Macs have no `CH0I`. On those, `calmad` holds the `DisableInflow` pow
 | `TB0T`, `TB1T`, `TB2T` | `flt ` (Apple Silicon, little-endian float) / `sp78` (Intel) | Battery temperature sensors in °C | Calma uses the highest valid reading |
 | `BRSC` | `ui8` | Battery controller state of charge (%) | Used to cross-check True Percentage |
 | `CHLT`, `bfG0` | `hex_` / 3 | macOS's built-in charge limit on macOS 27 (first byte = percent) | Read-only. Shown as the native limit |
+| `PD0R` | `flt ` | Power drawn from the adapter (DC-in rail) in watts, on Intel | Feeds the Power Flow diagram where the registry has no `PowerTelemetryData`. On a MacBookPro13,2 it matches `VD0R` × `ID0R` |
 | `#KEY` | `ui32` | Number of keys | Used by `calma probe` |
 
 ## Backend detection

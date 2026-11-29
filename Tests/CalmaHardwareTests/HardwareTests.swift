@@ -207,6 +207,22 @@ final class BatteryReaderTests: XCTestCase {
                        "Falls back to the registry ratio when macOS's value is unavailable")
     }
 
+    /// Intel publishes no `PowerTelemetryData`; the SMC's adapter input stands in for it.
+    func testFallsBackToSMCAdapterInputPower() {
+        var props: [String: Any] = [
+            "CurrentCapacity": NSNumber(value: 1437), "MaxCapacity": NSNumber(value: 2661),
+            "ExternalConnected": true, "IsCharging": false,
+            "AdapterDetails": ["Watts": NSNumber(value: 100)],
+        ]
+        XCTAssertNil(BatteryReader.snapshot(from: props, temperature: 30)!.systemPowerIn)
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30, adapterInputPower: 8.44)!.systemPowerIn!,
+                       8.44, accuracy: 0.001)
+
+        props["PowerTelemetryData"] = ["SystemPowerIn": NSNumber(value: 5684)]
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30, adapterInputPower: 8.44)!.systemPowerIn!,
+                       5.684, accuracy: 0.001, "Registry telemetry wins when present")
+    }
+
     func testOlderRegistryLayout() {
         let props: [String: Any] = [
             "CurrentCapacity": NSNumber(value: 4000), "MaxCapacity": NSNumber(value: 5000),

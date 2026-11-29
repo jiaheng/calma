@@ -8,6 +8,8 @@ struct PowerFlow: Equatable {
     var batteryToSystem: Double
     var systemLoad: Double
     var adapterIn: Double
+    /// False when the Mac is on the adapter but reports no adapter or system power, so neither can be shown.
+    var isMeasured = true
 
     init(adapterToSystem: Double, adapterToBattery: Double, batteryToSystem: Double) {
         self.adapterToSystem = adapterToSystem
@@ -19,7 +21,8 @@ struct PowerFlow: Equatable {
 
     init(battery: BatterySnapshot, adapterEnabled: Bool) {
         let batteryWatts = battery.batteryWatts ?? 0
-        let adapterIn = battery.isPluggedIn && adapterEnabled ? max(0, battery.systemPowerIn ?? 0) : 0
+        let onAdapter = battery.isPluggedIn && adapterEnabled
+        let adapterIn = onAdapter ? max(0, battery.systemPowerIn ?? 0) : 0
 
         if batteryWatts > 0.05 {
             // Charging: adapter feeds both the battery and the system.
@@ -32,6 +35,7 @@ struct PowerFlow: Equatable {
             self.init(adapterToSystem: adapterIn > 0 ? adapterIn : max(0, battery.systemLoad ?? 0),
                       adapterToBattery: 0, batteryToSystem: 0)
         }
+        isMeasured = !onAdapter || battery.systemPowerIn != nil || battery.systemLoad != nil
     }
 }
 
@@ -50,7 +54,7 @@ struct PowerFlowView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: height - nodeHeight * 2 - 10) {
-                node(icon: "powerplug.fill", title: "Adapter", watts: flow.adapterIn,
+                node(icon: "powerplug.fill", title: "Adapter", watts: flow.isMeasured ? flow.adapterIn : nil,
                      tint: .green, dimmed: !pluggedIn)
                 node(icon: "battery.75percent", title: "Battery",
                      watts: flow.adapterToBattery > 0 ? flow.adapterToBattery : flow.batteryToSystem,
@@ -62,7 +66,7 @@ struct PowerFlowView: View {
             bands
                 .frame(maxWidth: .infinity)
 
-            node(icon: "laptopcomputer", title: "System", watts: flow.systemLoad, tint: .blue)
+            node(icon: "laptopcomputer", title: "System", watts: flow.isMeasured ? flow.systemLoad : nil, tint: .blue)
                 .frame(width: nodeWidth)
         }
         .frame(height: height)
@@ -130,13 +134,13 @@ struct PowerFlowView: View {
         }
     }
 
-    private func node(icon: String, title: LocalizedStringKey, watts: Double, tint: Color,
+    private func node(icon: String, title: LocalizedStringKey, watts: Double?, tint: Color,
                       dimmed: Bool = false, subtitle: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(title, systemImage: icon)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(tint)
-            Text(String(format: "%.1f W", watts))
+            Text(watts.map { String(format: "%.1f W", $0) } ?? "–")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .monospacedDigit()
             if let subtitle {
@@ -155,7 +159,7 @@ struct PowerFlowView: View {
         if flow.adapterIn > 0 { parts.append(String(format: "Adapter supplies %.1f watts", flow.adapterIn)) }
         if flow.adapterToBattery > 0 { parts.append(String(format: "%.1f watts charge the battery", flow.adapterToBattery)) }
         if flow.batteryToSystem > 0 { parts.append(String(format: "battery supplies %.1f watts", flow.batteryToSystem)) }
-        parts.append(String(format: "system uses %.1f watts", flow.systemLoad))
+        if flow.isMeasured { parts.append(String(format: "system uses %.1f watts", flow.systemLoad)) }
         return parts.joined(separator: ", ")
     }
 }
