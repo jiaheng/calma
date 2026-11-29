@@ -23,11 +23,30 @@ public final class BatteryReader {
         var unmanaged: Unmanaged<CFMutableDictionary>?
         guard IORegistryEntryCreateCFProperties(service, &unmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
               let props = unmanaged?.takeRetainedValue() as? [String: Any] else { return nil }
-        return Self.snapshot(from: props, temperature: readTemperature())
+        return Self.snapshot(from: props, temperature: readTemperature(), macOSPercentage: Self.readMacOSPercentage())
+    }
+
+    /// The percentage macOS shows in the menu bar, from the power-source API.
+    ///
+    /// On Intel the registry's `CurrentCapacity / MaxCapacity` can sit a point or two below it, so Calma
+    /// reads the same value macOS displays instead of recomputing it.
+    static func readMacOSPercentage() -> Int? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in list {
+            guard let description = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let current = (description[kIOPSCurrentCapacityKey] as? NSNumber)?.intValue,
+                  let max = (description[kIOPSMaxCapacityKey] as? NSNumber)?.intValue, max > 0 else { continue }
+            return max == 100 ? current : Int((Double(current) / Double(max) * 100).rounded())
+        }
+        return nil
     }
 
     /// Builds a snapshot from registry properties. Separated out so it can be tested with fixtures.
-    public static func snapshot(from props: [String: Any], temperature smcTemperature: Double?) -> BatterySnapshot? {
+    /// - Parameter macOSPercentage: the value macOS displays, when known; preferred over the registry ratio.
+    public static func snapshot(from props: [String: Any], temperature smcTemperature: Double?,
+                                macOSPercentage: Int? = nil) -> BatterySnapshot? {
         let batteryData = props["BatteryData"] as? [String: Any] ?? [:]
         func int(_ key: String, _ dict: [String: Any]? = nil) -> Int? {
             let source = dict ?? props
@@ -42,7 +61,8 @@ public final class BatteryReader {
 
         guard let current = int("CurrentCapacity"), let max = int("MaxCapacity"), max > 0 else { return nil }
         // On Apple Silicon MaxCapacity is 100 and CurrentCapacity is already a percentage.
-        let percentage = max == 100 ? current : Int((Double(current) / Double(max) * 100).rounded())
+        let registryPercentage = max == 100 ? current : Int((Double(current) / Double(max) * 100).rounded())
+        let percentage = macOSPercentage.map { Swift.min(100, Swift.max(0, $0)) } ?? registryPercentage
 
         // Raw percentage from the gas gauge: prefer AppleRaw*, fall back to BatteryData capacities.
         var hardware: Int?
@@ -51,6 +71,9 @@ public final class BatteryReader {
         } else if let remaining = int("RemainingCapacity", batteryData), let full = int("FullChargeCapacity", batteryData), full > 0 {
             hardware = Int((Double(remaining) / Double(full) * 100).rounded(.down))
         }
+
+        // The gas gauge's own state of charge. Intel's BCLM ceiling is enforced against this value.
+        let firmware = int("StateOfCharge", batteryData)
 
         var temperature = smcTemperature
         if temperature == nil, let centi = int("Temperature") ?? int("VirtualTemperature") {
@@ -75,6 +98,7 @@ public final class BatteryReader {
         return BatterySnapshot(
             percentage: percentage,
             hardwarePercentage: hardware,
+            firmwarePercentage: firmware,
             isPluggedIn: (bool("ExternalConnected") ?? false) || adapterAttached,
             isCharging: bool("IsCharging") ?? false,
             temperature: temperature,

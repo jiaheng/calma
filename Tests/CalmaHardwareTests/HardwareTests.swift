@@ -187,6 +187,26 @@ final class BatteryReaderTests: XCTestCase {
         XCTAssertFalse(BatteryReader.snapshot(from: props, temperature: 30)!.isPluggedIn, "Really unplugged")
     }
 
+    /// Observed on a MacBookPro13,2 held by a 55% BCLM ceiling: the registry ratio says 54%, the gas gauge
+    /// says 55% and macOS shows 56%, not charging.
+    func testPrefersTheMacOSPercentageOnIntel() {
+        let props: [String: Any] = [
+            "CurrentCapacity": NSNumber(value: 1437), "MaxCapacity": NSNumber(value: 2661),
+            "AppleRawCurrentCapacity": NSNumber(value: 1437), "AppleRawMaxCapacity": NSNumber(value: 2661),
+            "ExternalConnected": true, "ExternalChargeCapable": true, "IsCharging": false,
+            "BatteryData": ["StateOfCharge": NSNumber(value: 55)],
+            "AdapterDetails": ["Watts": NSNumber(value: 100)],
+        ]
+        let snapshot = BatteryReader.snapshot(from: props, temperature: 30, macOSPercentage: 56)!
+        XCTAssertEqual(snapshot.percentage, 56)
+        XCTAssertEqual(snapshot.hardwarePercentage, 54)
+        XCTAssertEqual(snapshot.firmwarePercentage, 55)
+        XCTAssertFalse(snapshot.isCharging)
+
+        XCTAssertEqual(BatteryReader.snapshot(from: props, temperature: 30)!.percentage, 54,
+                       "Falls back to the registry ratio when macOS's value is unavailable")
+    }
+
     func testOlderRegistryLayout() {
         let props: [String: Any] = [
             "CurrentCapacity": NSNumber(value: 4000), "MaxCapacity": NSNumber(value: 5000),
