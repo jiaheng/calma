@@ -50,9 +50,9 @@ final class EnergyUsageTests: XCTestCase {
     }
 
     func testAppBundlePathUsesOutermostApp() {
-        XCTAssertEqual(EnergyWindow.appBundlePath(forExecutable:
-            "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)"),
-            "/Applications/Google Chrome.app")
+        let helper = "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/"
+            + "Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)"
+        XCTAssertEqual(EnergyWindow.appBundlePath(forExecutable: helper), "/Applications/Google Chrome.app")
         XCTAssertEqual(EnergyWindow.appBundlePath(forExecutable: "/System/Applications/Mail.app/Contents/MacOS/Mail"),
                        "/System/Applications/Mail.app")
         XCTAssertNil(EnergyWindow.appBundlePath(forExecutable: "/usr/libexec/trustd"))

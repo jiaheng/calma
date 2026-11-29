@@ -32,7 +32,7 @@ final class EnergyMonitor: ObservableObject {
     }
 
     func setEnabled(_ enabled: Bool) {
-        enabled ? start() : stop()
+        if enabled { start() } else { stop() }
     }
 
     func start() {
