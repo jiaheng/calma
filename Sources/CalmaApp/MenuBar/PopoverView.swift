@@ -234,7 +234,7 @@ struct SignificantEnergySection: View {
                                 Text(EnergyMonitor.name(of: app))
                                     .lineLimit(1)
                                 Spacer()
-                                Text("\(Int(app.cpuPercent.rounded()))% CPU")
+                                Text("\(Int(app.impact.rounded()))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
@@ -242,7 +242,7 @@ struct SignificantEnergySection: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(Text("Average processor use over the last two minutes"))
+                        .help(Text("Average Energy Impact over the last five minutes, as in Activity Monitor"))
                     }
                 }
             }

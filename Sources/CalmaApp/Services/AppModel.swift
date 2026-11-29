@@ -35,7 +35,9 @@ final class AppModel: ObservableObject {
     init() {
         isPreview = false
         reader = BatteryReader()
-        energy = EnergyMonitor()
+        let sensitivity = UserDefaults.standard.string(forKey: AppearanceKeys.significantEnergySensitivity)
+            .flatMap(EnergySensitivity.init(rawValue:)) ?? .default
+        energy = EnergyMonitor(sensitivity: sensitivity)
     }
 
     /// Fixed-data model for screenshots and previews. Never touches the daemon or hardware.

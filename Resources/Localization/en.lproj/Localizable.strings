@@ -270,7 +270,11 @@
 "Using Significant Energy" = "Using Significant Energy";
 "Measuring energy use…" = "Measuring energy use…";
 "No apps using significant energy" = "No apps using significant energy";
-"%lld%% CPU" = "%lld%% CPU";
-"Average processor use over the last two minutes" = "Average processor use over the last two minutes";
 "Show apps using significant energy" = "Show apps using significant energy";
-"List apps that have kept the processor busy for the last two minutes, like the macOS battery menu." = "List apps that have kept the processor busy for the last two minutes, like the macOS battery menu.";
+"Average Energy Impact over the last five minutes, as in Activity Monitor" = "Average Energy Impact over the last five minutes, as in Activity Monitor";
+"List apps with a high Energy Impact over the last five minutes, like the macOS battery menu." = "List apps with a high Energy Impact over the last five minutes, like the macOS battery menu.";
+"Energy sensitivity" = "Energy sensitivity";
+"How high an app's average Energy Impact must be to make the list." = "How high an app's average Energy Impact must be to make the list.";
+"Low (Energy Impact 60+)" = "Low (Energy Impact 60+)";
+"Medium (Energy Impact 30+)" = "Medium (Energy Impact 30+)";
+"High (Energy Impact 15+)" = "High (Energy Impact 15+)";

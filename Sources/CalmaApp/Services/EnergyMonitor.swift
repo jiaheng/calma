@@ -10,7 +10,7 @@ import Foundation
 @MainActor
 final class EnergyMonitor: ObservableObject {
     @Published private(set) var apps: [AppEnergy] = []
-    /// False until there's enough history to judge (about half a minute after starting).
+    /// False until there's enough history to judge (about a minute after starting).
     @Published private(set) var isReady = false
     @Published private(set) var isRunning = false
 
@@ -18,14 +18,18 @@ final class EnergyMonitor: ObservableObject {
     private let isPreview: Bool
     private var timer: DispatchSourceTimer?
     private let worker = Worker()
+    private var window = EnergyWindow()
+    private var sensitivity: EnergySensitivity
 
-    init() {
+    init(sensitivity: EnergySensitivity = .default) {
         isPreview = false
+        self.sensitivity = sensitivity
     }
 
     /// Fixed data for screenshots. Never samples.
     init(preview apps: [AppEnergy]) {
         isPreview = true
+        sensitivity = .default
         self.apps = apps
         isReady = true
         isRunning = true
@@ -35,6 +39,13 @@ final class EnergyMonitor: ObservableObject {
         if enabled { start() } else { stop() }
     }
 
+    /// Applies at once to the history already collected.
+    func setSensitivity(_ sensitivity: EnergySensitivity) {
+        guard sensitivity != self.sensitivity else { return }
+        self.sensitivity = sensitivity
+        publish()
+    }
+
     func start() {
         guard !isPreview, timer == nil else { return }
         isRunning = true
@@ -42,11 +53,11 @@ final class EnergyMonitor: ObservableObject {
         timer.schedule(deadline: .now(), repeating: Self.interval, leeway: .seconds(5))
         let worker = self.worker
         timer.setEventHandler { [weak self] in
-            let (apps, ready) = worker.tick()
+            let window = worker.tick()
             Task { @MainActor in
                 guard let self, self.isRunning else { return }
-                if self.apps != apps { self.apps = apps }
-                if self.isReady != ready { self.isReady = ready }
+                self.window = window
+                self.publish()
             }
         }
         timer.resume()
@@ -58,9 +69,17 @@ final class EnergyMonitor: ObservableObject {
         timer?.cancel()
         timer = nil
         isRunning = false
+        window = EnergyWindow()
         apps = []
         isReady = false
         worker.queue.async { [worker] in worker.reset() }
+    }
+
+    private func publish() {
+        guard !isPreview else { return }
+        let apps = window.significant(threshold: sensitivity.threshold)
+        if self.apps != apps { self.apps = apps }
+        if isReady != window.isReady { isReady = window.isReady }
     }
 
     /// Display name for an app bundle path, such as "Google Chrome".
@@ -79,15 +98,16 @@ final class EnergyMonitor: ObservableObject {
         NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.id), configuration: configuration)
     }
 
-    /// Owns the sampler and window. Only touched on `queue`.
+    /// Owns the sampler and the window it fills. Only touched on `queue`.
     private final class Worker: @unchecked Sendable {
         let queue = DispatchQueue(label: "com.calma.energy", qos: .utility)
-        private let sampler = AppCPUSampler()
+        private let sampler = AppEnergySampler()
         private var window = EnergyWindow()
 
-        func tick() -> ([AppEnergy], Bool) {
+        /// Takes a sample and returns a copy of the updated window.
+        func tick() -> EnergyWindow {
             if let interval = sampler.sample() { window.add(interval) }
-            return (window.significant(), window.isReady)
+            return window
         }
 
         func reset() {

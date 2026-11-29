@@ -10,6 +10,7 @@ struct AppearancePane: View {
     @AppStorage(AppearanceKeys.showPercentage) private var showPercentage = true
     @AppStorage(AppearanceKeys.showTimeRemaining) private var showTimeRemaining = true
     @AppStorage(AppearanceKeys.showSignificantEnergy) private var showSignificantEnergy = true
+    @AppStorage(AppearanceKeys.significantEnergySensitivity) private var energySensitivity = EnergySensitivity.default.rawValue
     @State private var launchAtLogin = false
     @State private var loginError: String?
 
@@ -23,11 +24,28 @@ struct AppearancePane: View {
                                 explanation: "In the popover, show how long until the battery is empty, or until it reaches your limit while charging.",
                                 isOn: $showTimeRemaining)
                 ExplainedToggle(title: "Show apps using significant energy",
-                                explanation: "List apps that have kept the processor busy for the last two minutes, like the macOS battery menu.",
+                                explanation: "List apps with a high Energy Impact over the last five minutes, like the macOS battery menu.",
                                 isOn: Binding(get: { showSignificantEnergy }, set: { enabled in
                                     showSignificantEnergy = enabled
                                     model.energy.setEnabled(enabled)
                                 }))
+                if showSignificantEnergy {
+                    Picker(selection: Binding(get: { EnergySensitivity(rawValue: energySensitivity) ?? .default },
+                                              set: { sensitivity in
+                                                  energySensitivity = sensitivity.rawValue
+                                                  model.energy.setSensitivity(sensitivity)
+                                              })) {
+                        ForEach(EnergySensitivity.allCases, id: \.self) { sensitivity in
+                            Text(Self.title(for: sensitivity)).tag(sensitivity)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Energy sensitivity")
+                            Text("How high an app's average Energy Impact must be to make the list.")
+                                .font(.caption).foregroundStyle(.secondary).wrapsLines()
+                        }
+                    }
+                }
                 ExplainedToggle(title: "Launch at login",
                                 explanation: "Start Calma automatically when you log in.",
                                 isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
@@ -50,6 +68,14 @@ struct AppearancePane: View {
         }
         .onAppear {
             if !model.isPreview { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        }
+    }
+
+    private static func title(for sensitivity: EnergySensitivity) -> LocalizedStringKey {
+        switch sensitivity {
+        case .low: return "Low (Energy Impact 60+)"
+        case .medium: return "Medium (Energy Impact 30+)"
+        case .high: return "High (Energy Impact 15+)"
         }
     }
 
