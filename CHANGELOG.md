@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- **Using Significant Energy** in the menu bar popover, like the macOS battery menu: apps (with their helper processes) that averaged more than 10% of a processor core over the last two minutes. Click one to bring it to the front. Turn it off in Settings › Appearance. macOS builds its list with private interfaces, so Calma's is an approximation based on processor use.
+
 ## [0.2.0-rc.4] - 2026-11-30
 
 ### Added

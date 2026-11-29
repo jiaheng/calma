@@ -32,6 +32,7 @@ enum SettingsWindow {
 
 enum AppearanceKeys {
     static let showPercentage = "showPercentageInMenuBar"
+    static let showSignificantEnergy = "showAppsUsingSignificantEnergy"
 }
 
 @MainActor

@@ -8,6 +8,7 @@ import SwiftUI
 struct AppearancePane: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(AppearanceKeys.showPercentage) private var showPercentage = true
+    @AppStorage(AppearanceKeys.showSignificantEnergy) private var showSignificantEnergy = true
     @State private var launchAtLogin = false
     @State private var loginError: String?
 
@@ -17,6 +18,12 @@ struct AppearancePane: View {
                 ExplainedToggle(title: "Show percentage in menu bar",
                                 explanation: "Display the battery level next to the Calma icon.",
                                 isOn: $showPercentage)
+                ExplainedToggle(title: "Show apps using significant energy",
+                                explanation: "List apps that have kept the processor busy for the last two minutes, like the macOS battery menu.",
+                                isOn: Binding(get: { showSignificantEnergy }, set: { enabled in
+                                    showSignificantEnergy = enabled
+                                    model.energy.setEnabled(enabled)
+                                }))
                 ExplainedToggle(title: "Launch at login",
                                 explanation: "Start Calma automatically when you log in.",
                                 isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
