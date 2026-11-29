@@ -24,6 +24,7 @@ struct PopoverView: View {
                 ActiveModeCard()
                 quickActions
             }
+            SignificantEnergySection(monitor: model.energy)
             if let owner = model.status?.lastChangedBy, owner != NSUserName(), !model.isPreview {
                 Label("Limit last set by \(owner)", systemImage: "person.2")
                     .font(.caption)
@@ -199,6 +200,54 @@ struct PopoverView: View {
             .keyboardShortcut("q", modifiers: .command)
         }
         .font(Font.callout)
+    }
+}
+
+/// "Using Significant Energy", as in the macOS battery menu. Clicking an app brings it to the front.
+struct SignificantEnergySection: View {
+    @ObservedObject var monitor: EnergyMonitor
+
+    var body: some View {
+        if monitor.isRunning {
+            VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                Text("Using Significant Energy")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                if !monitor.isReady {
+                    Text("Measuring energy use…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if monitor.apps.isEmpty {
+                    Text("No apps using significant energy")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(monitor.apps) { app in
+                        Button {
+                            EnergyMonitor.activate(app)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(nsImage: EnergyMonitor.icon(of: app))
+                                    .resizable()
+                                    .frame(width: 18, height: 18)
+                                Text(EnergyMonitor.name(of: app))
+                                    .lineLimit(1)
+                                Spacer()
+                                Text("\(Int(app.cpuPercent.rounded()))% CPU")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text("Average processor use over the last two minutes"))
+                    }
+                }
+            }
+            .font(Font.callout)
+        }
     }
 }
 

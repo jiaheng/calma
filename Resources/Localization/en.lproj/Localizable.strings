@@ -265,3 +265,12 @@
 "Estimating time…" = "Estimating time…";
 "Show time remaining" = "Show time remaining";
 "In the popover, show how long until the battery is empty, or until it reaches your limit while charging." = "In the popover, show how long until the battery is empty, or until it reaches your limit while charging.";
+
+/* Popover: apps using significant energy */
+"Using Significant Energy" = "Using Significant Energy";
+"Measuring energy use…" = "Measuring energy use…";
+"No apps using significant energy" = "No apps using significant energy";
+"%lld%% CPU" = "%lld%% CPU";
+"Average processor use over the last two minutes" = "Average processor use over the last two minutes";
+"Show apps using significant energy" = "Show apps using significant energy";
+"List apps that have kept the processor busy for the last two minutes, like the macOS battery menu." = "List apps that have kept the processor busy for the last two minutes, like the macOS battery menu.";

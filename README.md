@@ -74,6 +74,7 @@ Requires macOS 13 Ventura or later. Apple Silicon and Intel builds ship as one u
 | **MagSafe Light** | Green at your limit, amber while charging or draining, optional blinking, or always off. Only shown on Macs with MagSafe 3. |
 | **Power Flow** | A live diagram of where the watts go: adapter, battery and system. |
 | **Time Remaining** | Time until empty on battery, or until the battery reaches your limit while charging. |
+| **Significant Energy** | The apps that have kept the processor busy for the last two minutes, like the macOS battery menu. |
 | **Low / High Power Mode** | Switch the macOS power modes from the app or the CLI. |
 | **Menu bar states** | Different icons for charging, paused, draining, on battery and paused for heat. |
 | **CLI & URL scheme** | The `calma` command and `calma://` links make everything scriptable and work with Shortcuts. |
