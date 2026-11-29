@@ -1,6 +1,7 @@
 /* Calma — English (base) strings. Generated from the SwiftUI sources; see docs/TRANSLATING.md. */
 
 " ago" = " ago";
+"%@ · app is %@" = "%@ · app is %@";
 "%@ · macOS %@" = "%@ · macOS %@";
 "%lld of %lld mAh" = "%lld of %lld mAh";
 "%lld percent" = "%lld percent";
@@ -93,7 +94,9 @@
 "Helper" = "Helper";
 "Helper installed." = "Helper installed.";
 "Helper not installed" = "Helper not installed";
+"Helper reinstalled." = "Helper reinstalled.";
 "Helper removed. Charging is back to normal." = "Helper removed. Charging is back to normal.";
+"Helper updated to %@." = "Helper updated to %@.";
 "Helper version" = "Helper version";
 "Helper, command-line tool, recovery and updates." = "Helper, command-line tool, recovery and updates.";
 "High Power Mode" = "High Power Mode";
@@ -175,6 +178,7 @@
 "Reduces energy use — longer battery life, a little less performance." = "Reduces energy use — longer battery life, a little less performance.";
 "Reinstall…" = "Reinstall…";
 "Repeat" = "Repeat";
+"Replace the helper with the copy bundled in this app. Your settings are kept." = "Replace the helper with the copy bundled in this app. Your settings are kept.";
 "Report an issue" = "Report an issue";
 "Reset" = "Reset";
 "Reset charging to normal?" = "Reset charging to normal?";
@@ -231,6 +235,7 @@
 "Unknown Calma link: %@" = "Unknown Calma link: %@";
 "Unknown error" = "Unknown error";
 "Unplugged" = "Unplugged";
+"Update Helper…" = "Update Helper…";
 "Updates" = "Updates";
 "Use the MagSafe connector light as a status signal." = "Use the MagSafe connector light as a status signal.";
 "Use the battery controller's raw reading instead of the rounded value macOS shows. Every feature follows it." = "Use the battery controller's raw reading instead of the rounded value macOS shows. Every feature follows it.";
