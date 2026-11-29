@@ -20,6 +20,9 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
     public var voltage: Int?
     /// Battery current in milliamps. Positive = charging, negative = discharging.
     public var amperage: Int?
+    /// Instantaneous battery current in milliamps, when the gauge publishes it. `amperage` is an average
+    /// that lags behind, so it can still read positive for a while after charging has stopped.
+    public var instantAmperage: Int?
     /// Adapter rating in watts.
     public var adapterWatts: Int?
     /// Measured power flowing in from the adapter, in watts.
@@ -31,6 +34,7 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
                 isPluggedIn: Bool, isCharging: Bool,
                 temperature: Double? = nil, cycleCount: Int? = nil, designCapacity: Int? = nil,
                 fullChargeCapacity: Int? = nil, voltage: Int? = nil, amperage: Int? = nil,
+                instantAmperage: Int? = nil,
                 adapterWatts: Int? = nil, systemPowerIn: Double? = nil, systemLoad: Double? = nil) {
         self.percentage = percentage
         self.hardwarePercentage = hardwarePercentage
@@ -43,6 +47,7 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
         self.fullChargeCapacity = fullChargeCapacity
         self.voltage = voltage
         self.amperage = amperage
+        self.instantAmperage = instantAmperage
         self.adapterWatts = adapterWatts
         self.systemPowerIn = systemPowerIn
         self.systemLoad = systemLoad
@@ -55,8 +60,12 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
     }
 
     /// Power flowing into (+) or out of (−) the battery, in watts.
+    ///
+    /// Reads zero when the averaged current still says "charging" but macOS reports the battery isn't
+    /// charging and the instantaneous current has already stopped, as happens just after a limit is reached.
     public var batteryWatts: Double? {
         guard let voltage, let amperage else { return nil }
+        if amperage > 0, !isCharging, let instantAmperage, instantAmperage <= 0 { return 0 }
         return Double(voltage) * Double(amperage) / 1_000_000
     }
 
@@ -189,5 +198,5 @@ public struct CalmaStatus: Codable, Equatable, Sendable {
 }
 
 public enum CalmaVersion {
-    public static let current = "0.2.0-rc.3"
+    public static let current = "0.2.0-rc.4"
 }
