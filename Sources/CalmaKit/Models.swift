@@ -6,6 +6,9 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
     public var percentage: Int
     /// Raw percentage from the battery management system, when available.
     public var hardwarePercentage: Int?
+    /// The gas gauge's state of charge (`BatteryData.StateOfCharge`). Intel's BCLM ceiling stops charging
+    /// when this reaches the limit, which can be a point or two below what macOS shows.
+    public var firmwarePercentage: Int?
     public var isPluggedIn: Bool
     public var isCharging: Bool
     /// Battery temperature in °C, when readable.
@@ -24,12 +27,14 @@ public struct BatterySnapshot: Codable, Equatable, Sendable {
     /// Measured total system load, in watts.
     public var systemLoad: Double?
 
-    public init(percentage: Int, hardwarePercentage: Int? = nil, isPluggedIn: Bool, isCharging: Bool,
+    public init(percentage: Int, hardwarePercentage: Int? = nil, firmwarePercentage: Int? = nil,
+                isPluggedIn: Bool, isCharging: Bool,
                 temperature: Double? = nil, cycleCount: Int? = nil, designCapacity: Int? = nil,
                 fullChargeCapacity: Int? = nil, voltage: Int? = nil, amperage: Int? = nil,
                 adapterWatts: Int? = nil, systemPowerIn: Double? = nil, systemLoad: Double? = nil) {
         self.percentage = percentage
         self.hardwarePercentage = hardwarePercentage
+        self.firmwarePercentage = firmwarePercentage
         self.isPluggedIn = isPluggedIn
         self.isCharging = isCharging
         self.temperature = temperature
@@ -184,5 +189,5 @@ public struct CalmaStatus: Codable, Equatable, Sendable {
 }
 
 public enum CalmaVersion {
-    public static let current = "0.2.0-rc.1"
+    public static let current = "0.2.0-rc.2"
 }
