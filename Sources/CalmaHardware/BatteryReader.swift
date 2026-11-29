@@ -8,6 +8,7 @@ import IOKit.ps
 /// Sources, in order of preference:
 /// 1. `AppleSmartBattery` in the IORegistry (percentages, capacities, cycle count, adapter, power telemetry)
 /// 2. SMC read-only keys for temperature (macOS 27 no longer publishes `Temperature` in the registry)
+///    and for adapter input power (Intel publishes no `PowerTelemetryData`)
 public final class BatteryReader {
     private let smc: SMCAccess?
 
@@ -23,7 +24,8 @@ public final class BatteryReader {
         var unmanaged: Unmanaged<CFMutableDictionary>?
         guard IORegistryEntryCreateCFProperties(service, &unmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
               let props = unmanaged?.takeRetainedValue() as? [String: Any] else { return nil }
-        return Self.snapshot(from: props, temperature: readTemperature(), macOSPercentage: Self.readMacOSPercentage())
+        return Self.snapshot(from: props, temperature: readTemperature(), macOSPercentage: Self.readMacOSPercentage(),
+                             adapterInputPower: readAdapterInputPower())
     }
 
     /// The percentage macOS shows in the menu bar, from the power-source API.
@@ -44,9 +46,12 @@ public final class BatteryReader {
     }
 
     /// Builds a snapshot from registry properties. Separated out so it can be tested with fixtures.
-    /// - Parameter macOSPercentage: the value macOS displays, when known; preferred over the registry ratio.
+    /// - Parameters:
+    ///   - macOSPercentage: the value macOS displays, when known; preferred over the registry ratio.
+    ///   - adapterInputPower: adapter input in watts measured by the SMC; used when the registry has no
+    ///     `PowerTelemetryData` (Intel).
     public static func snapshot(from props: [String: Any], temperature smcTemperature: Double?,
-                                macOSPercentage: Int? = nil) -> BatterySnapshot? {
+                                macOSPercentage: Int? = nil, adapterInputPower: Double? = nil) -> BatterySnapshot? {
         let batteryData = props["BatteryData"] as? [String: Any] ?? [:]
         func int(_ key: String, _ dict: [String: Any]? = nil) -> Int? {
             let source = dict ?? props
@@ -86,7 +91,7 @@ public final class BatteryReader {
         // is still attached. The adapter itself stays visible, so fall back to that.
         let adapterAttached = bool("ExternalChargeCapable") == true && (adapterWatts ?? 0) > 0
         let telemetry = props["PowerTelemetryData"] as? [String: Any]
-        let systemPowerIn = (telemetry?["SystemPowerIn"] as? NSNumber).map { $0.doubleValue / 1000 }
+        let systemPowerIn = (telemetry?["SystemPowerIn"] as? NSNumber).map { $0.doubleValue / 1000 } ?? adapterInputPower
         let systemLoad = (telemetry?["SystemLoad"] as? NSNumber).map { $0.doubleValue / 1000 }
 
         // Amperage is published as an unsigned 64-bit value in some releases; reinterpret as signed.
@@ -111,6 +116,12 @@ public final class BatteryReader {
             systemPowerIn: systemPowerIn,
             systemLoad: systemLoad
         )
+    }
+
+    private func readAdapterInputPower() -> Double? {
+        guard let smc, let value = try? smc.read(SMCKey.adapterInputPower), value.type == "flt ",
+              let watts = value.doubleValue, watts.isFinite, watts >= 0, watts < 500 else { return nil }
+        return watts
     }
 
     private func readTemperature() -> Double? {

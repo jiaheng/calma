@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- The Power Flow diagram on Intel Macs now shows the real adapter input and system load. Intel publishes no power telemetry in the registry, so the diagram showed the system at 0.0 W and the adapter supplying only the battery's trickle current. Calma now reads the adapter input from the SMC (`PD0R`), and shows "–" instead of 0.0 W when a Mac reports no measurement at all.
+
 ## [0.2.0-rc.2] - 2026-11-30
 
 ### Fixed

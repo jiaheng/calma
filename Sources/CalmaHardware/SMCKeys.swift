@@ -31,6 +31,9 @@ public enum SMCKey {
     public static let batteryTemperatureKeys = ["TB0T", "TB1T", "TB2T"]
     /// Battery management system's own state of charge (read-only).
     public static let hardwareStateOfCharge = "BRSC"
+    /// Intel: power drawn from the adapter (DC-in rail) in watts (read-only). Intel Macs publish no
+    /// `PowerTelemetryData` in the registry, so this is the only measured adapter input there.
+    public static let adapterInputPower = "PD0R"
 
     /// Keys calmad is permitted to write. Anything else is refused before reaching IOKit.
     public static let writeAllowlist: Set<String> = [
