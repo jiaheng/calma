@@ -89,7 +89,7 @@ struct ChargeLimitSlider: View {
             )
         }
         .frame(height: 36)
-        .focusable(enabled)
+        .modifier(KeyboardFocusable(enabled: enabled))
         .focused($focused)
         .onMoveCommand { direction in
             switch direction {
@@ -121,6 +121,23 @@ struct ChargeLimitSlider: View {
         guard enabled else { return }
         let next = min(100, max(minimum, limit + delta))
         if next != limit { onCommit(next) }
+    }
+}
+
+/// Makes the slider focusable the way standard controls are: only when Full Keyboard Access is on,
+/// so it doesn't grab focus whenever the popover opens. The thumb draws its own focus ring, so the
+/// system's rectangular one is turned off.
+private struct KeyboardFocusable: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *) {
+            content
+                .focusable(enabled, interactions: .activate)
+                .focusEffectDisabled()
+        } else {
+            content.focusable(enabled)
+        }
     }
 }
 
